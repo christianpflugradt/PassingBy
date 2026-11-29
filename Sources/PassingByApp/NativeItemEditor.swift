@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import PassingByCore
 
@@ -10,13 +11,14 @@ struct NativeItemEditor: NSViewRepresentable {
     var substitutionSettings = SmartSubstitutionSettings()
     @Binding var categoryID: UUID?
     var date: Binding<Date>? = nil
+    var restoration: ItemEditorRestoration? = nil
     let onDone: () -> Void
     let onClose: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> ItemEditorForm {
-        let form = ItemEditorForm(hasDate: date != nil)
+        let form = ItemEditorForm(hasDate: date != nil, restoration: restoration)
         context.coordinator.form = form
         form.titleField.delegate = context.coordinator
         form.descriptionView.delegate = context.coordinator
@@ -97,6 +99,11 @@ struct NativeItemEditor: NSViewRepresentable {
     }
 }
 
+struct ItemEditorRestoration {
+    let defaults: UserDefaults
+    let key: String
+}
+
 @MainActor final class ItemEditorForm: NSView {
     let titleField = SubstitutionTextField(string: "")
     fileprivate let descriptionView = ItemDescriptionTextView()
@@ -108,9 +115,18 @@ struct NativeItemEditor: NSViewRepresentable {
     private var focusedInitially = false
     private weak var previousResponder: NSResponder?
     private weak var presentingWindow: NSWindow?
+    private let restoration: ItemEditorRestoration?
+    private var position = WorkspaceInteraction.Position()
+    private var observation: AnyCancellable?
 
-    init(hasDate: Bool) {
+    init(hasDate: Bool, restoration: ItemEditorRestoration? = nil) {
+        self.restoration = restoration
         super.init(frame: .zero)
+        titleField.identifier = .init("editor-title")
+        descriptionView.identifier = .init("editor-description")
+        categoryPicker.identifier = .init("editor-category")
+        datePicker.identifier = .init("editor-date")
+        doneButton.identifier = .init("editor-done")
         titleField.setAccessibilityLabel("Title")
         descriptionView.setAccessibilityLabel("Description")
         categoryPicker.setAccessibilityLabel("Category")
@@ -177,12 +193,77 @@ struct NativeItemEditor: NSViewRepresentable {
             guard let self, let window, self.window === window else { return }
             window.autorecalculatesKeyViewLoop = false
             window.initialFirstResponder = self.titleField
-            window.makeFirstResponder(self.titleField)
-            self.titleField.selectText(nil)
+            self.restorePosition(in: window)
+            if self.restoration != nil {
+                let center = NotificationCenter.default
+                self.observation = center.publisher(for: NSWindow.didUpdateNotification)
+                    .merge(with: center.publisher(for: NSApplication.willTerminateNotification))
+                    .merge(with: center.publisher(for: NSTextView.didChangeSelectionNotification))
+                    .merge(with: center.publisher(for: NSView.boundsDidChangeNotification))
+                    .sink { [weak self, weak window] notification in
+                        guard let self, let window else { return }
+                        let sender = notification.object as AnyObject?
+                        guard
+                            notification.name == NSApplication.willTerminateNotification || sender === window
+                                || sender === self.descriptionView || sender === self.titleField.currentEditor()
+                                || sender === self.descriptionView.enclosingScrollView?.contentView
+                        else { return }
+                        self.capturePosition()
+                    }
+                self.descriptionView.enclosingScrollView?.contentView.postsBoundsChangedNotifications = true
+            }
         }
     }
 
+    private var editingControls: [NSView] {
+        let controls: [NSView] = [titleField, descriptionView, categoryPicker, doneButton]
+        return datePicker.superview == nil ? controls : controls + [datePicker]
+    }
+
+    private func restorePosition(in window: NSWindow) {
+        if let restoration { position = WorkspaceInteraction.loadPosition(restoration.key, from: restoration.defaults) }
+        let target = editingControls.first { $0.identifier?.rawValue == position.focus } ?? titleField
+        window.initialFirstResponder = target
+        window.makeFirstResponder(target)
+        if let selection = position.selections["editor-description"] {
+            descriptionView.setSelectedRange(selection.within(descriptionView.string.utf16.count))
+        }
+        if target === titleField {
+            if let selection = position.selections["editor-title"], let text = titleField.currentEditor() as? NSTextView {
+                text.setSelectedRange(selection.within(text.string.utf16.count))
+            } else {
+                titleField.selectText(nil)
+            }
+        }
+        if let offset = position.scroll, let scroll = descriptionView.enclosingScrollView {
+            WorkspaceInteraction.restoreOffset(offset, in: scroll)
+        }
+    }
+
+    private func capturePosition() {
+        guard let restoration, let window else { return }
+        let previous = position
+        if let responder = window.firstResponder,
+            let control = editingControls.first(where: { view in
+                view === responder || (view as? NSControl)?.currentEditor() === responder
+                    || ((responder as? NSView)?.isDescendant(of: view) == true)
+            })
+        {
+            position.focus = control.identifier?.rawValue
+        }
+        if let text = titleField.currentEditor() as? NSTextView {
+            position.selections["editor-title"] = WorkspaceInteraction.Selection(text.selectedRange())
+        }
+        position.selections["editor-description"] = WorkspaceInteraction.Selection(descriptionView.selectedRange())
+        if let scroll = descriptionView.enclosingScrollView { position.scroll = WorkspaceInteraction.offset(in: scroll) }
+        if position != previous { WorkspaceInteraction.savePosition(position, key: restoration.key, in: restoration.defaults) }
+    }
+
     override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil {
+            capturePosition()
+            observation = nil
+        }
         if newWindow == nil, let presentingWindow, let previousResponder {
             DispatchQueue.main.async { [weak presentingWindow, weak previousResponder] in
                 guard let presentingWindow, presentingWindow.attachedSheet == nil else { return }
@@ -204,6 +285,9 @@ struct NativeItemEditor: NSViewRepresentable {
 }
 
 @MainActor private final class ItemDescriptionTextView: SubstitutionTextView {
+    private let editingHistory = UndoManager()
+    override var undoManager: UndoManager? { editingHistory }
+
     override func insertTab(_ sender: Any?) { window?.selectNextKeyView(self) }
     override func insertBacktab(_ sender: Any?) { window?.selectPreviousKeyView(self) }
 }

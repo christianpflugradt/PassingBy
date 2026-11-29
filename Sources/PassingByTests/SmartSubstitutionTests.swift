@@ -1,6 +1,7 @@
 import Foundation
 import PassingByCore
 
+// @verifies REQ-0029, REQ-0030
 func testSmartSubstitutions() throws {
     var settings = SmartSubstitutionSettings()
     func match(_ source: String, _ typed: String = "|") -> SmartSubstitutionMatcher.Match? {
@@ -82,6 +83,7 @@ func testSmartSubstitutions() throws {
     expect(reloaded == migrated, "legacy workspace saves and reloads new settings")
 }
 
+// @verifies REQ-0029
 func testSubstitutionMarkdownProtectionAndPerformance() {
     let trigger = "|sqrt|"
     func allowed(_ prefix: String, _ suffix: String = "") -> Bool {

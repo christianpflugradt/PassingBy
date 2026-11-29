@@ -1,0 +1,11 @@
+id: DEC-0007
+name: One-time TSV Appointment import
+context: >-
+  Passing By intentionally remains a date list. Pre-adoption Product.md sections 21 and 30 establish bulk ingestion
+  and exclude calendar synchronisation.
+decision: >-
+  Provide local, previewed TSV ingestion with one Category for the batch, adding ordinary Appointments
+  upon confirmation.
+rationale: >-
+  A small format reduces retyping while keeping the source file and imported dates independent after
+  ingestion.

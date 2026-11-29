@@ -1,0 +1,9 @@
+id: DEC-0001
+name: Local native workspace
+context: >-
+  Passing By serves one person working with information that matters now. Pre-adoption Product.md sections 2–7
+  establish local ownership and native macOS interaction as product principles.
+decision: >-
+  Build a native macOS desktop application with local storage and no required network service.
+rationale: >-
+  The workspace must remain available offline and keep the user's information on their Mac.

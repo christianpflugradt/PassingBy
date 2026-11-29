@@ -1,0 +1,14 @@
+id: REQ-0016
+name: Scheduled To-do generation
+description: >-
+  Settings must allow creation, inspection and deletion of recurring definitions with a title, explicit
+  Category choice and next date. Support the weekly and monthly rules in Product.md. A due definition
+  adds one ordinary To-do for the most recent due occurrence and durably advances to the next future
+  date without duplicates, including across restarts and failed saves. Removing a definition leaves
+  already generated items intact.
+rationale: >-
+  A small recurring reminder can be captured without introducing rules or backlogs on individual To-dos.
+area: todos
+decisions:
+  - DEC-0002
+  - DEC-0006

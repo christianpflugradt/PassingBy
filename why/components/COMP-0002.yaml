@@ -1,0 +1,64 @@
+id: COMP-0002
+name: Desktop UI
+purpose: Provides one native macOS surface for finding, editing and protecting current work.
+scope:
+  - Assembles the desktop executable, platform metadata, main window, sidebar, screens and native menus.
+  - Owns workspace navigation, focus, access through the UI, dialogs and native authentication.
+  - Connects native text controls and Undo or Redo to workspace edits and text editing rules.
+  - Presents Settings, TSV previews and Recently Deleted without taking over workspace data rules.
+out_of_scope:
+  - description: Defining item lifecycles, storage, migrations and batch commit semantics.
+    owner: COMP-0001
+  - description: Interpreting Markdown source or deciding which typed sequences match a substitution.
+    owner: COMP-0003
+must_not:
+  - Expose private content or previously restored UI state while locked.
+  - Require a separate save action for ordinary edits.
+  - Write workspace files directly or maintain independent per-screen Category filters.
+files:
+  - Package.swift
+  - Resources/Info.plist
+  - Sources/PassingByApp/AppDelegate.swift
+  - Sources/PassingByApp/ContextHelp.swift
+  - Sources/PassingByApp/KeyboardControls.swift
+  - Sources/PassingByApp/NativeItemEditor.swift
+  - Sources/PassingByApp/RecentlyDeletedView.swift
+  - Sources/PassingByApp/SettingsControls.swift
+  - Sources/PassingByApp/SettingsNavigation.swift
+  - Sources/PassingByApp/SettingsView.swift
+  - Sources/PassingByApp/SubstitutionTextView.swift
+  - Sources/PassingByApp/SubstitutionsView.swift
+  - Sources/PassingByApp/WorkspaceInteraction.swift
+depends_on:
+  - COMP-0001
+  - COMP-0003
+requirements:
+  - REQ-0001
+  - REQ-0002
+  - REQ-0003
+  - REQ-0004
+  - REQ-0006
+  - REQ-0007
+  - REQ-0008
+  - REQ-0009
+  - REQ-0010
+  - REQ-0011
+  - REQ-0012
+  - REQ-0014
+  - REQ-0015
+  - REQ-0016
+  - REQ-0017
+  - REQ-0018
+  - REQ-0019
+  - REQ-0020
+  - REQ-0021
+  - REQ-0022
+  - REQ-0023
+  - REQ-0024
+  - REQ-0025
+  - REQ-0026
+  - REQ-0027
+  - REQ-0028
+  - REQ-0029
+  - REQ-0030
+  - REQ-0031

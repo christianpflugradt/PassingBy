@@ -1,0 +1,13 @@
+id: REQ-0008
+name: Edit Markdown source directly
+description: >-
+  The Note editor must keep Markdown source editable and intact under highlighting, copy and paste.
+  Highlight common Markdown syntax and tolerate unfinished syntax without corrupting source ranges.
+  Switching Markdown task markers by click must update only their source markers. Links stay editable
+  and may open with deliberate Command-click. The editor must provide native text editing, local Find
+  and source-based caret and content counts.
+rationale: >-
+  The edited text remains portable and predictable while common structures stay readable.
+area: notes
+decisions:
+  - DEC-0004

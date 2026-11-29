@@ -15,5 +15,6 @@ fi
 # shellcheck disable=SC2086 # The object glob must expand.
 swiftc -swift-version 6 -D SETTINGS_NAVIGATION_TESTS -I "$module_path" \
   Sources/PassingByApp/*.swift .please/checks/ui-tests/test-settings-navigation.swift .please/checks/ui-tests/test-smart-substitutions.swift \
+  .please/checks/ui-tests/test-workspace-restoration.swift \
   $core_objects -o "$settings_test_dir/settings-navigation-tests"
 "$settings_test_dir/settings-navigation-tests"

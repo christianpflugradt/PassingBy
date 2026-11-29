@@ -1,0 +1,13 @@
+id: REQ-0022
+name: Atomic Appointment TSV ingestion
+description: >-
+  Preview all rows of a supported TSV file and show validation issues before adding any Appointment. The
+  user chooses one existing Category or Uncategorized, preselected from the separate import default.
+  Reject invalid or empty files, append an entire confirmed import as ordinary Appointments, and leave
+  the workspace unchanged if saving fails. The import must not merge, deduplicate or synchronise data.
+rationale: >-
+  Users can inspect bulk input and correct errors without unexpected partial imports or ongoing links to
+  the source file.
+area: appointments
+decisions:
+  - DEC-0007

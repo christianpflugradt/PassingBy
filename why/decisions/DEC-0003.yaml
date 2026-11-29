@@ -1,0 +1,11 @@
+id: DEC-0003
+name: Native keyboard-first interaction
+context: >-
+  People move between short-lived work contexts and should be able to do so from the keyboard.
+  Pre-adoption Product.md sections 8, 21 and 25 give native behaviour and low visual overhead priority.
+decision: >-
+  Use a compact sidebar, direct Note editors, native row actions and contextual keyboard commands. Keep
+  Settings controls grouped with persistent section navigation.
+rationale: >-
+  Direct destinations and predictable native focus make common operations quick while leaving space for
+  the current content.

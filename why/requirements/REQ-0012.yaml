@@ -1,0 +1,11 @@
+id: REQ-0012
+name: Recover from workspace file errors
+description: >-
+  Keep the current workspace intact when it fails to read or decode. Surface load and save failures,
+  retain unsaved ordinary edits in memory when a write fails, and keep a readable previous snapshot as a
+  backup when replacing an existing workspace.
+rationale: >-
+  A storage problem must be visible and must preserve the user's options to retry or recover data.
+area: data
+decisions:
+  - DEC-0006

@@ -1,0 +1,10 @@
+id: DEC-0008
+name: Device-owner authentication for casual privacy
+context: >-
+  Pre-adoption Product.md section 21.6 defines App Lock as protection against people seeing content through the UI.
+decision: >-
+  Use native macOS device-owner authentication for the optional lock and retain the normal local storage
+  format.
+rationale: >-
+  The operating system provides the authentication interaction, including Touch ID where available. The
+  lock addresses casual UI exposure.

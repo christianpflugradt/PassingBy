@@ -1,0 +1,12 @@
+id: REQ-0005
+name: Defaults at item creation
+description: >-
+  Use the Default Category when a Note is created or an ordinary To-do or Appointment draft opens. An
+  enabled, valid weekday and local-time override takes precedence in its half-open time range. Resolve
+  the choice once at creation or draft opening and leave existing items unchanged.
+rationale: >-
+  Context can follow a routine without time passing or a later confirmation silently changing prior
+  assignments.
+area: categories
+decisions:
+  - DEC-0002

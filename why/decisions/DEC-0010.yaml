@@ -1,0 +1,11 @@
+id: DEC-0010
+name: Deliberate, local text shortcuts
+context: >-
+  Pre-adoption Product.md section 21.8 describes local substitutions and records why trigger boundaries and
+  conservative Markdown code handling matter.
+decision: >-
+  Use opt-in deterministic mappings triggered by typing explicit delimiters or eligible whole-input Auto
+  boundaries. Leave ambiguous Markdown code protected.
+rationale: >-
+  Shortcuts avoid repetitive symbol entry. Conservative matching safeguards literal text, paths, pasted
+  content and code snippets.

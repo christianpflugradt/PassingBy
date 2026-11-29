@@ -1,0 +1,11 @@
+id: REQ-0009
+name: Note editing preferences
+description: >-
+  The Note editor must apply the user's line-number, indentation, spelling, correction, Smart Quotes and
+  Smart Dashes settings. Tab and Shift-Tab apply spaces at the configured width. New and older
+  workspaces without the settings use the defaults listed in Product.md.
+rationale: >-
+  Users can control how the native editor treats literal Markdown and keep familiar typing behaviour.
+area: notes
+decisions:
+  - DEC-0004

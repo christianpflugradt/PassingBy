@@ -1,0 +1,13 @@
+id: REQ-0023
+name: Dashboard current items
+description: >-
+  Dashboard must show the oldest-created open To-dos first and the earliest eligible upcoming
+  Appointments first under the current filter. Apply separate Dashboard limits of 1–10, default four
+  each, after filtering and ordering. Omit Notes and give access to non-empty descriptions without
+  leaving the overview.
+rationale: >-
+  Dashboard provides a short, bounded path to current items without changing what is available in full
+  lists.
+area: dashboard
+decisions:
+  - DEC-0002

@@ -1,0 +1,23 @@
+repository:
+  alias: passing-by
+  source: github:christianpflugradt/PassingBy
+linked:
+  - alias: why-spec
+    source: github:why-first/why
+  - alias: badges-and-stuff
+    source: github:christianpflugradt/badges-and-stuff
+code:
+  - Package.swift
+  - Resources/Info.plist
+  - Sources/PassingByApp/**
+  - Sources/PassingByCore/**
+tests:
+  - Sources/PassingByTests/**/*.swift
+  - .please/checks/ui-tests/test-*.swift
+  - .please/checks/ui-tests/test-*.sh
+  - .github/scripts/test_*.py
+docs:
+  - README.md
+  - Product.md
+  - why/README.md
+  - why/contracts/**/*.md

@@ -1,0 +1,9 @@
+id: REQ-0015
+name: To-do completion confirmation
+description: >-
+  Use one configurable completion policy on Dashboard and To-dos. Off is the default. Keyboard only
+  covers Return and Space. All interactions also covers clicks. Cancelling confirmation must leave the
+  To-do open.
+rationale: >-
+  The user can choose protection against accidental completion while retaining a fast default workflow.
+area: todos

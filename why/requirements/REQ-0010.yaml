@@ -1,0 +1,11 @@
+id: REQ-0010
+name: Commit or discard creation drafts
+description: >-
+  Opening a new To-do or Appointment editor must create only a draft. Accepting it adds one item and
+  saves it automatically. Cancelling or closing creation must discard it and preserve the current
+  filter. Blank titles use the item type's default title as described in Product.md.
+rationale: >-
+  Users can back out of capture without leaving placeholder items or altering their working context.
+area: editing
+decisions:
+  - DEC-0005

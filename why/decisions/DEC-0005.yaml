@@ -1,0 +1,10 @@
+id: DEC-0005
+name: Automatic saving with explicit draft acceptance
+context: >-
+  Pre-adoption Product.md sections 4, 20 and 27 require automatic persistence and define a way to abandon creation
+  before any item becomes visible.
+decision: >-
+  Auto-save existing edits and immediately created Notes. Stage new To-dos and Appointments until
+  explicit acceptance.
+rationale: >-
+  Ordinary editing needs no save ceremony, while abandoning a new draft leaves the workspace untouched.

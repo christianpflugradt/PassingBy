@@ -6,6 +6,7 @@ func expect(_ condition: @autoclosure () -> Bool, _ message: String) {
     if !condition() { fputs("FAIL: \(message)\n", stderr); exit(1) }
 }
 
+// @verifies REQ-0004
 func testDeletingLabelUnlabelsEveryItemAndResetsFilter() {
     let label = Label(name: "Private")
     let note = Note(title: "N", labelID: label.id)
@@ -21,16 +22,21 @@ func testDeletingLabelUnlabelsEveryItemAndResetsFilter() {
     expect(workspace.settings.labelContext == .all, "deleted filter resets")
 }
 
+// @verifies REQ-0020
 func testRetentionNeverDeletesOpenTasksOrFutureDates() {
     let calendar = Calendar(identifier: .gregorian)
     let now = Date(timeIntervalSinceReferenceDate: 10_000_000)
     let open = Task(title: "Open")
+    let oldNote = Note(title: "Keep", createdAt: calendar.date(byAdding: .day, value: -100, to: now)!)
+    let today = DateItem(title: "Today", date: calendar.startOfDay(for: now))
     let future = DateItem(title: "Future", date: calendar.date(byAdding: .day, value: 10, to: now)!)
-    var workspace = Workspace(tasks: [open], dates: [future])
+    var workspace = Workspace(notes: [oldNote], tasks: [open], dates: [today, future])
     workspace.purgeExpired(now: now, calendar: calendar)
-    expect(workspace.tasks.map(\.id) == [open.id] && workspace.dates.map(\.id) == [future.id], "active content survives retention")
+    expect(workspace.tasks == [open] && workspace.dates == [today, future], "active content survives retention")
+    expect(workspace.notes == [oldNote], "age does not remove existing Notes")
 }
 
+// @verifies REQ-0020
 func testRetentionRemovesOnlyExpiredCompletedAndPassedItems() {
     let calendar = Calendar(identifier: .gregorian)
     let now = Date(timeIntervalSinceReferenceDate: 20_000_000)
@@ -38,10 +44,16 @@ func testRetentionRemovesOnlyExpiredCompletedAndPassedItems() {
     let recentTask = Task(title: "recent", completedAt: calendar.date(byAdding: .day, value: -2, to: now))
     let oldDate = DateItem(title: "old", date: calendar.date(byAdding: .day, value: -31, to: now)!)
     var workspace = Workspace(tasks: [oldTask, recentTask], dates: [oldDate])
+    workspace.settings.dateRetention = .never
+    workspace.purgeExpired(now: now, calendar: calendar)
+    expect(workspace.tasks == [recentTask] && workspace.dates == [oldDate], "To-do retention is independent of Appointment retention")
+    workspace.settings.dateRetention = .thirty
     workspace.purgeExpired(now: now, calendar: calendar)
     expect(workspace.tasks.map(\.id) == [recentTask.id] && workspace.dates.isEmpty, "only expired inactive content is removed")
+    expect(workspace.recentlyDeleted.isEmpty, "automatic retention never creates recovery entries")
 }
 
+// @verifies REQ-0003
 func testGlobalContextMatchesAllAndOneLabel() {
     let label = Label(name: "Work")
     let workspace = Workspace(labels: [label])
@@ -64,6 +76,7 @@ func testPersistenceRoundTrip() throws {
     try? FileManager.default.removeItem(at: url)
 }
 
+// @verifies REQ-0028
 func testZoomPersistenceAndLegacyDefaults() throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("PassingByZoom-\(UUID().uuidString).json")
     defer { try? FileManager.default.removeItem(at: url) }
@@ -115,6 +128,7 @@ func testZoomPersistenceAndLegacyDefaults() throws {
     expect(ZoomLevel.validated(20) == 100 && ZoomLevel.validated(105) == 100, "invalid saved zoom uses default")
 }
 
+// @verifies REQ-0013
 func testWorkspaceDirectoryMigration() throws {
     let files = FileManager.default
     let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -152,6 +166,7 @@ func testWorkspaceDirectoryMigration() throws {
     expect(selectedWorkspace == canonicalWorkspace, "existing canonical workspace wins")
 }
 
+// @verifies REQ-0013
 func testWorkspaceMigrationFailureKeepsLegacyData() throws {
     let files = FileManager.default
     let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -172,6 +187,7 @@ func testWorkspaceMigrationFailureKeepsLegacyData() throws {
         "failed migration does not publish a canonical directory")
 }
 
+// @verifies REQ-0007
 func testNoteIconPersistenceAndLegacyFallback() throws {
     let note = Note(title: "Icon", iconName: "lightbulb")
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -202,6 +218,7 @@ func testNoteIconPersistenceAndLegacyFallback() throws {
     }
 }
 
+// @verifies REQ-0007
 func testCuratedNoteIcons() {
     expect(NoteIcon.choices.count == 49, "Note picker contains exactly 49 icons")
     expect(Set(NoteIcon.choices).count == NoteIcon.choices.count, "Note icons are unique")
@@ -213,6 +230,7 @@ func testCuratedNoteIcons() {
     }
 }
 
+// @verifies REQ-0006
 func testManualNoteOrderAndPersistence() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -242,6 +260,7 @@ func testManualNoteOrderAndPersistence() throws {
     expect(store.workspace.notes.last?.id == appendedReload.notes.last?.id, "appended Note persists at end")
 }
 
+// @verifies REQ-0006
 func testLegacyNoteOrderMatchesPreviousDisplay() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -259,6 +278,7 @@ func testLegacyNoteOrderMatchesPreviousDisplay() throws {
     expect(savedReload.notes.map(\.id) == [old.id, recent.id], "legacy order stays canonical after save")
 }
 
+// @verifies REQ-0012
 func testMissingFileIsOnlyEmptyWorkspaceCase() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     let url = directory.appendingPathComponent("workspace.json")
@@ -280,6 +300,7 @@ func testMissingFileIsOnlyEmptyWorkspaceCase() throws {
     expect(original == "{broken", "corrupt original is preserved")
 }
 
+// @verifies REQ-0012
 func testFailedWriteKeepsInMemoryChanges() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -310,6 +331,7 @@ func testFailedWriteKeepsInMemoryChanges() throws {
     expect(prior.notes[0].contentMarkdown == "", "backup holds prior content")
 }
 
+// @verifies REQ-0003, REQ-0011, REQ-0014
 func testStoreEditAndRestoreSurviveReload() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -331,6 +353,7 @@ func testStoreEditAndRestoreSurviveReload() throws {
     expect(reloaded.settings.labelContext == .label(label.id), "global context persists")
 }
 
+// @verifies REQ-0017, REQ-0018, REQ-0019
 func testDateGroupsAndChronologicalAccess() {
     let calendar = Calendar(identifier: .gregorian)
     let now = Date(timeIntervalSinceReferenceDate: 30_000_000)
@@ -356,6 +379,7 @@ func testDateGroupsAndChronologicalAccess() {
     expect(expanded.items.map(\.title) == ["Past", "Soon", "Later"], "expansion and past toggle expose all Dates")
 }
 
+// @verifies REQ-0018, REQ-0019, REQ-0023
 func testUpcomingHorizonAndCategoryLimit() {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -389,6 +413,7 @@ func testUpcomingHorizonAndCategoryLimit() {
     expect(workspace.settings.upcomingHorizonDays == 14, "invalid in-memory horizon resets safely")
 }
 
+// @verifies REQ-0022
 func testTSVImportAndAtomicPersistence() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -399,6 +424,13 @@ func testTSVImportAndAtomicPersistence() throws {
     expect(
         parsed.rows[0].date == calendar.date(from: DateComponents(year: 2026, month: 9, day: 27)),
         "imported date is date-only at start of day")
+    for lineBreak in ["\r\n", "\r"] {
+        let converted = source.replacingOccurrences(of: "\n", with: lineBreak)
+        let alternative = AppointmentTSVImport(converted, calendar: calendar)
+        expect(alternative.rows == parsed.rows && alternative.issues.isEmpty, "alternate line breaks preserve rows and line numbers")
+    }
+    let withHeader = AppointmentTSVImport("Date\tTitle\n" + source, calendar: calendar)
+    expect(!withHeader.canImport && withHeader.issues.map(\.line) == [1], "a header is rejected on its physical line")
     let invalid = AppointmentTSVImport(
         "31.02.2027\tBad\t\n1.1.2027\tBad\t\n02.01.2027\t  \t\n02.01.2027\tGood\tDesc\textra\n04.10.2026\tValid\t\n", calendar: calendar)
     expect(
@@ -455,6 +487,7 @@ func testHorizonPersistenceAndMigration() throws {
     }
 }
 
+// @verifies REQ-0008
 func testMarkdownSourceHighlighting() {
     let source = #"""
         # Heading 1
@@ -531,6 +564,7 @@ func testMarkdownSourceHighlighting() {
     }
 }
 
+// @verifies REQ-0008
 func testIncompleteMarkdownWhileTyping() {
     for source in ["", "*", "**unfinished", "[link](", "<https://", "`code", "```swift\nunfinished", "\\*escaped*", "- ["] {
         let result = MarkdownHighlight.parse(source)
@@ -564,6 +598,7 @@ func testIncompleteMarkdownWhileTyping() {
         "link offsets use UTF-16 after emoji")
 }
 
+// @verifies REQ-0008
 func testNoteEditorStatus() {
     let empty = NoteEditorStatus(source: "", caretUTF16Offset: 0)
     expect(empty.line == 1 && empty.column == 1 && empty.words == 0 && empty.characters == 0, "empty Note status")
@@ -592,6 +627,7 @@ func testNoteEditorStatus() {
         "Markdown markers and whitespace count as source characters")
 }
 
+// @verifies REQ-0004, REQ-0005
 func testDefaultCategoryAndScheduleAtCreation() {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -660,6 +696,7 @@ func testDefaultCategoryAndScheduleAtCreation() {
             && !workspace.settings.scheduledDefaultEnabled, "deleting scheduled Category disables override")
 }
 
+// @verifies REQ-0009, REQ-0023
 func testSettingsPersistenceAndLegacyDefaults() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -743,6 +780,7 @@ func testSettingsPersistenceAndLegacyDefaults() throws {
     expect(invalid.settings.indentWidth == 4, "unsupported persisted indent width falls back to four spaces")
 }
 
+// @verifies REQ-0026
 func testSecuritySettingsPersistenceAndValidation() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -767,6 +805,7 @@ func testSecuritySettingsPersistenceAndValidation() throws {
     }
 }
 
+// @verifies REQ-0014, REQ-0017, REQ-0024
 func testLifetimeStatistics() {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
@@ -820,6 +859,7 @@ func testLifetimeStatistics() {
         "repeated purge does not double-count")
 }
 
+// @verifies REQ-0024
 func testLifetimeStatisticsPersistenceAndLegacyDefaults() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -859,6 +899,7 @@ func testLifetimeStatisticsPersistenceAndLegacyDefaults() throws {
     expect(secondStore.workspace.statisticsStartedAt == firstStart, "startup never resets persisted statistics start date")
 }
 
+// @verifies REQ-0010
 func testCreationDraftsOnlyPersistWhenAccepted() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -906,6 +947,7 @@ func testCreationDraftsOnlyPersistWhenAccepted() throws {
         workspace.tasks.last?.labelID == nil && workspace.dates.last?.labelID == nil, "accepting drafts cannot retain a removed Category")
 }
 
+// @verifies REQ-0015
 func testTodoCompletionConfirmationPolicy() {
     expect(!TodoCompletionConfirmation.off.requiresConfirmation(isKeyboard: false), "Off keeps mouse completion immediate")
     expect(!TodoCompletionConfirmation.off.requiresConfirmation(isKeyboard: true), "Off keeps keyboard completion immediate")
@@ -917,6 +959,7 @@ func testTodoCompletionConfirmationPolicy() {
         TodoCompletionConfirmation.allInteractions.requiresConfirmation(isKeyboard: true), "All interactions confirms keyboard completion")
 }
 
+// @verifies REQ-0015, REQ-0013
 func testTodoCompletionConfirmationPersistenceAndLegacyDefaults() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }

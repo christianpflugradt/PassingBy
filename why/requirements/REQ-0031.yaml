@@ -1,0 +1,12 @@
+id: REQ-0031
+name: Primary navigation and contextual commands
+description: >-
+  Use one native main content area with the compact sidebar destinations and keyboard commands described
+  in Product.md. Notes open directly. Sidebar and global Category navigation are reachable independently
+  of the content Tab loop. Help must expose the context-appropriate commands.
+rationale: >-
+  Users can reach current items, Notes and Settings without a permanent third pane or losing their place
+  in the main content.
+area: desktop
+decisions:
+  - DEC-0003

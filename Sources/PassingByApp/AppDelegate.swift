@@ -29,6 +29,28 @@ enum Destination: Hashable {
         case .note: nil
         }
     }
+
+    var noteID: UUID? {
+        if case .note(let id) = self { return id }
+        return nil
+    }
+    var interactionKey: String {
+        "interaction." + (zoomKey ?? ("note." + (noteID?.uuidString ?? "")))
+    }
+    var initialControl: String {
+        switch self {
+        case .dashboard: "dashboard-10"
+        case .tasks: "todos-1"
+        case .appointments: "appointments-1"
+        case .note: "note-title"
+        case .help: "help-repository"
+        case .settings: SettingsSection.dashboard.navigationID
+        }
+    }
+    func ownsFocus(_ id: String) -> Bool {
+        let prefix = self == .tasks ? "todos-" : (zoomKey ?? "note") + "-"
+        return id.hasPrefix(prefix) || (self == .dashboard && id == "global-category-filter")
+    }
 }
 
 @MainActor final class WorkspaceState: ObservableObject {
@@ -42,29 +64,43 @@ enum Destination: Hashable {
     private var authenticationAttempt = 0
     let contextHelp = ContextHelpController()
     let keyboardNavigation = WorkspaceKeyboardNavigation()
+    let interaction: WorkspaceInteraction
+    var defaults: UserDefaults { interaction.defaults }
     private var itemDeletionAlert: NSAlert?
     @Published var destination: Destination {
+        willSet { if newValue != destination { interaction.suspend() } }
         didSet {
+            guard destination != oldValue else { return }
             contextHelp.close(restoringFocus: false)
             cancelItemDeletion()
             if destination != .settings { showRecentlyDeleted = false }
             switch destination {
-            case .dashboard: UserDefaults.standard.set("dashboard", forKey: "area")
-            case .tasks: UserDefaults.standard.set("tasks", forKey: "area")
-            case .appointments: UserDefaults.standard.set("appointments", forKey: "area")
+            case .dashboard: defaults.set("dashboard", forKey: "area")
+            case .tasks: defaults.set("tasks", forKey: "area")
+            case .appointments: defaults.set("appointments", forKey: "area")
             case .note(let id):
-                UserDefaults.standard.set("note", forKey: "area")
-                UserDefaults.standard.set(id.uuidString, forKey: "note")
-            case .help: UserDefaults.standard.set("help", forKey: "area")
-            case .settings: UserDefaults.standard.set("settings", forKey: "area")
+                defaults.set("note", forKey: "area")
+                defaults.set(id.uuidString, forKey: "note")
+            case .help: defaults.set("help", forKey: "area")
+            case .settings: defaults.set("settings", forKey: "area")
             }
         }
     }
     @Published var labelID: UUID?
-    @Published var editingTaskID: UUID? { didSet { contextHelp.close(restoringFocus: false) } }
+    @Published var editingTaskID: UUID? {
+        didSet {
+            contextHelp.close(restoringFocus: false)
+            defaults.set(taskDraft == nil ? editingTaskID?.uuidString : nil, forKey: "interaction.editingTask")
+        }
+    }
     @Published var taskDraft: Task?
     @Published var describingTaskID: UUID?
-    @Published var editingAppointmentID: UUID? { didSet { contextHelp.close(restoringFocus: false) } }
+    @Published var editingAppointmentID: UUID? {
+        didSet {
+            contextHelp.close(restoringFocus: false)
+            defaults.set(appointmentDraft == nil ? editingAppointmentID?.uuidString : nil, forKey: "interaction.editingAppointment")
+        }
+    }
     @Published var appointmentDraft: DateItem?
     @Published var describingAppointmentID: UUID?
     @Published var showRecentlyDeleted = false
@@ -74,24 +110,44 @@ enum Destination: Hashable {
     @Published var titleFocusNonce = 0
     @Published var focusNoteEditorID: UUID?
     @Published var editorFocusNonce = 0
-    @Published var selectedTaskID: UUID?
-    @Published var selectedAppointmentID: UUID?
-    @Published var showCompleted = false
-    @Published var showPast = false
-    @Published var expanded: Set<String> = []
+    @Published var selectedTaskID: UUID? {
+        didSet { defaults.set(selectedTaskID?.uuidString, forKey: "interaction.selectedTask") }
+    }
+    @Published var selectedAppointmentID: UUID? {
+        didSet { defaults.set(selectedAppointmentID?.uuidString, forKey: "interaction.selectedAppointment") }
+    }
+    @Published var showCompleted = false {
+        didSet {
+            defaults.set(showCompleted, forKey: "interaction.showCompleted")
+            reconcileSelection()
+        }
+    }
+    @Published var showPast = false {
+        didSet {
+            defaults.set(showPast, forKey: "interaction.showPast")
+            reconcileSelection()
+        }
+    }
+    @Published var expanded: Set<String> = [] {
+        didSet {
+            defaults.set(expanded.sorted(), forKey: "interaction.expanded")
+            reconcileSelection()
+        }
+    }
     @Published private(set) var zoomNotice: String?
     private var zoomNoticeTask: _Concurrency.Task<Void, Never>?
     private var currentDay = Calendar.current.startOfDay(for: Date())
     private let store: AppStore
 
-    init(_ store: AppStore) {
+    init(_ store: AppStore, defaults: UserDefaults = .standard) {
         self.store = store
+        interaction = WorkspaceInteraction(defaults: defaults)
         workspace = store.workspace
         isLocked = store.workspace.settings.appLockEnabled
         error = store.persistenceError
-        let previous = UserDefaults.standard.string(forKey: "area")
+        let previous = defaults.string(forKey: "area")
         if (previous == "note" || previous == "Notes"),
-            let value = UserDefaults.standard.string(forKey: "note"), let id = UUID(uuidString: value)
+            let value = defaults.string(forKey: "note"), let id = UUID(uuidString: value)
         {
             destination = .note(id)
         } else {
@@ -103,7 +159,32 @@ enum Destination: Hashable {
             default: destination = .dashboard
             }
         }
+        showCompleted = defaults.bool(forKey: "interaction.showCompleted")
+        showPast = defaults.bool(forKey: "interaction.showPast")
+        expanded = Set(defaults.stringArray(forKey: "interaction.expanded") ?? [])
+        selectedTaskID = defaults.string(forKey: "interaction.selectedTask").flatMap(UUID.init(uuidString:))
+        selectedAppointmentID = defaults.string(forKey: "interaction.selectedAppointment").flatMap(UUID.init(uuidString:))
         reconcile()
+        if let id = defaults.string(forKey: "interaction.editingTask").flatMap(UUID.init(uuidString:)),
+            tasks.contains(where: { $0.id == id })
+        {
+            editingTaskID = id
+        } else if let id = defaults.string(forKey: "interaction.editingAppointment").flatMap(UUID.init(uuidString:)),
+            appointments.contains(where: { $0.id == id })
+        {
+            editingAppointmentID = id
+        }
+        defaults.set(editingTaskID?.uuidString, forKey: "interaction.editingTask")
+        defaults.set(editingAppointmentID?.uuidString, forKey: "interaction.editingAppointment")
+    }
+
+    func restoreInteraction(in window: NSWindow? = nil) {
+        guard !isLocked, let window = window ?? keyboardNavigation.window else { return }
+        let target = destination
+        DispatchQueue.main.async { [weak self, weak window] in
+            guard let self, let window, !self.isLocked, self.destination == target else { return }
+            self.interaction.restore(target, in: window)
+        }
     }
     var context: LabelContext { workspace.settings.labelContext == .unlabelled ? .all : workspace.settings.labelContext }
     var contextName: String {
@@ -180,6 +261,15 @@ enum Destination: Hashable {
         }
         if case .note(let id) = destination, !notes.contains(where: { $0.id == id }) { destination = .dashboard }
         if !workspace.labels.contains(where: { $0.id == labelID }) { labelID = workspace.labels.first?.id }
+        let existingGroups = Set(workspace.labels.map { $0.id.uuidString } + ["unlabelled"])
+        if !expanded.isSubset(of: existingGroups) { expanded.formIntersection(existingGroups) }
+        reconcileSelection()
+    }
+    private func reconcileSelection() {
+        if let selectedTaskID, !tasks.contains(where: { $0.id == selectedTaskID }) { self.selectedTaskID = nil }
+        if let selectedAppointmentID, !visibleAppointments.contains(where: { $0.id == selectedAppointmentID }) {
+            self.selectedAppointmentID = nil
+        }
     }
     func change(_ edit: (inout Workspace) -> Void) {
         store.change(edit); workspace = store.workspace; error = store.persistenceError; reconcile()
@@ -194,12 +284,17 @@ enum Destination: Hashable {
     }
     func lockNow() {
         guard workspace.settings.appLockEnabled else { return }
+        interaction.suspend()
         authenticationAttempt += 1
         authenticationContext?.invalidate()
         authenticationContext = nil
         isAuthenticating = false
         isLocked = true
         showRecentlyDeleted = false
+        showReorderNotes = false
+        iconPickerNoteID = nil
+        describingTaskID = nil
+        describingAppointmentID = nil
         contextHelp.close(restoringFocus: false)
         cancelItemDeletion()
         cancelPendingLock()
@@ -254,6 +349,7 @@ enum Destination: Hashable {
         inactiveSince = nil
     }
     func flush() {
+        interaction.capture()
         let needsNormalization =
             workspace.notes.contains { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             || workspace.tasks.contains { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -792,6 +888,7 @@ struct PassingByApp: App {
                     .disabled(startup.state?.isLocked ?? true)
                     Button("Focus Sidebar") {
                         guard let state = startup.state else { return }
+                        state.interaction.capture()
                         state.keyboardNavigation.focusSidebar(id: state.destination.sidebarID)
                     }
                     .keyboardShortcut(AppShortcut.sidebar.key, modifiers: AppShortcut.sidebar.modifiers)
@@ -880,7 +977,7 @@ private struct StartupView: View {
     var body: some View {
         Group {
             if let state = startup.state {
-                if state.isLocked { LockedView(state: state) } else { WorkspaceView(state: state) }
+                WorkspacePresentation(state: state)
             } else {
                 ContentUnavailableView(
                     "Workspace Could Not Open", systemImage: AppSymbol.error,
@@ -907,9 +1004,86 @@ private struct LockedView: View {
     }
 }
 
-private struct WorkspaceView: View {
+struct WorkspacePresentation: View {
     @ObservedObject var state: WorkspaceState
     @Environment(\.scenePhase) private var scenePhase
+    var body: some View {
+        ZStack {
+            WorkspaceSurface(state: state, locked: state.isLocked)
+                .accessibilityHidden(state.isLocked)
+                .allowsHitTesting(!state.isLocked)
+            if state.isLocked { LockedView(state: state) }
+        }
+        .frame(minWidth: 650, minHeight: 410)
+        .onChange(of: scenePhase) { _, phase in if phase == .active { state.refresh() } else { state.flush() } }
+    }
+}
+
+/// Locking hides the native workspace without clearing its private in-memory editing sessions.
+private struct WorkspaceSurface: NSViewRepresentable {
+    let state: WorkspaceState
+    let locked: Bool
+    func makeNSView(context: Context) -> NSView { NSView() }
+    func updateNSView(_ container: NSView, context: Context) {
+        if locked {
+            if !container.isHidden {
+                container.window?.makeFirstResponder(nil)
+                container.window?.attachedSheet?.orderOut(nil)
+            }
+            container.isHidden = true
+            return
+        }
+        container.isHidden = false
+        if container.subviews.isEmpty {
+            embed(NSHostingView(rootView: WorkspaceView(state: state)), in: container)
+        } else {
+            state.restoreInteraction(in: container.window)
+        }
+    }
+}
+
+@MainActor private func embed(_ view: NSView, in parent: NSView) {
+    view.translatesAutoresizingMaskIntoConstraints = false
+    parent.addSubview(view)
+    NSLayoutConstraint.activate([
+        view.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
+        view.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
+        view.topAnchor.constraint(equalTo: parent.topAnchor),
+        view.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
+    ])
+}
+
+private struct NoteSurfaces: NSViewRepresentable {
+    let state: WorkspaceState
+    let activeNote: UUID?
+    let existingNotes: Set<UUID>
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeNSView(context: Context) -> NSView { NSView() }
+    func updateNSView(_ container: NSView, context: Context) {
+        let coordinator = context.coordinator
+        for id in coordinator.hosts.keys.filter({ !existingNotes.contains($0) }) {
+            coordinator.hosts.removeValue(forKey: id)?.removeFromSuperview()
+        }
+        if let id = activeNote, existingNotes.contains(id), coordinator.hosts[id] == nil {
+            let host = NSHostingView(rootView: NoteView(state: state, id: id))
+            host.identifier = .init("note-screen-" + id.uuidString)
+            coordinator.hosts[id] = host
+            embed(host, in: container)
+        }
+        for (id, host) in coordinator.hosts { host.isHidden = id != activeNote }
+        if activeNote != coordinator.active {
+            coordinator.active = activeNote
+            if activeNote != nil { state.restoreInteraction(in: container.window) }
+        }
+    }
+    @MainActor final class Coordinator {
+        var hosts: [UUID: NSHostingView<NoteView>] = [:]
+        var active: UUID?
+    }
+}
+
+private struct WorkspaceView: View {
+    @ObservedObject var state: WorkspaceState
     var body: some View {
         HSplitView {
             GeometryReader { geometry in
@@ -927,7 +1101,6 @@ private struct WorkspaceView: View {
                             }
                             KeyboardButton(symbol: AppSymbol.add, pointSize: 17, keyLoopID: "sidebar-new", accessibilityLabel: "New Note") {
                                 state.createNote()
-                                state.keyboardNavigation.focusContent()
                             }
                             .frame(width: 48, height: 44).help("New Note · Focus sidebar: ⌥⌘S")
                         }
@@ -941,6 +1114,9 @@ private struct WorkspaceView: View {
             }
             .frame(width: 68)
             ZStack {
+                NoteSurfaces(state: state, activeNote: state.destination.noteID, existingNotes: Set(state.workspace.notes.map(\.id)))
+                    .allowsHitTesting(state.destination.noteID != nil)
+                    .accessibilityHidden(state.destination.noteID == nil)
                 SettingsSurface(state: state, visible: state.destination == .settings)
                     .allowsHitTesting(state.destination == .settings)
                     .accessibilityHidden(state.destination != .settings)
@@ -949,9 +1125,8 @@ private struct WorkspaceView: View {
                     case .dashboard: DashboardView(state: state)
                     case .tasks: TasksView(state: state)
                     case .appointments: AppointmentsView(state: state)
-                    case .note(let id): NoteView(state: state, id: id)
                     case .help: HelpView(state: state)
-                    case .settings: Color.clear.allowsHitTesting(false)
+                    case .settings, .note: Color.clear.allowsHitTesting(false)
                     }
                 }
             }
@@ -970,20 +1145,36 @@ private struct WorkspaceView: View {
         }
         .frame(minWidth: 650, minHeight: 410)
         .background(
-            WorkspaceKeyboardBridge(navigation: state.keyboardNavigation, contextHelp: state.contextHelp, onHelp: state.toggleContextHelp)
+            WorkspaceKeyboardBridge(
+                navigation: state.keyboardNavigation, contextHelp: state.contextHelp,
+                onHelp: state.toggleContextHelp, onAttach: { state.restoreInteraction(in: $0) })
         )
         .sheet(isPresented: $state.showReorderNotes) { ReorderNotesView(state: state) }
+        .sheet(
+            isPresented: Binding(
+                get: { !state.isLocked && state.editingTaskID != nil },
+                set: { if !$0 && !state.isLocked { state.closeTaskEditing() } })
+        ) {
+            if let id = state.editingTaskID { TaskEditor(state: state, id: id).id(id) }
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { !state.isLocked && state.editingAppointmentID != nil },
+                set: { if !$0 && !state.isLocked { state.closeAppointmentEditing() } })
+        ) {
+            if let id = state.editingAppointmentID { AppointmentEditor(state: state, id: id).id(id) }
+        }
         .alert("Could Not Save Changes", isPresented: Binding(get: { state.error != nil }, set: { if !$0 { state.error = nil } })) {
             Button("Retry") { state.flush() }
             Button("Keep Editing", role: .cancel) {}
         } message: {
             Text(state.error ?? "Your changes remain in memory. Retry saving before quitting.")
         }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { state.refresh() } else { state.flush() } }
         .onChange(of: state.destination) { _, _ in
             state.flush()
-            state.keyboardNavigation.focusContent()
+            state.restoreInteraction()
         }
+        .onChange(of: state.isLocked) { _, locked in if !locked { state.restoreInteraction() } }
         .onDisappear { state.flush() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in state.flush() }
         .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in state.refreshIfDayChanged() }
@@ -991,7 +1182,6 @@ private struct WorkspaceView: View {
     private func sidebarButton(_ title: String, icon: String, destination: Destination, categoryID: UUID? = nil) -> some View {
         KeyboardButton(symbol: icon, pointSize: 19, keyLoopID: destination.sidebarID, accessibilityLabel: title) {
             state.destination = destination
-            state.keyboardNavigation.focusContent()
         }
         .frame(width: 48, height: 44)
         .background(state.destination == destination ? Color.accentColor.opacity(0.2) : .clear, in: RoundedRectangle(cornerRadius: 9))
@@ -1128,6 +1318,7 @@ private struct DashboardView: View {
                                 HStack(spacing: 12) {
                                     KeyboardButton(
                                         symbol: AppSymbol.incomplete, pointSize: 20 * scale, dashboardOrder: 20 + index * 2,
+                                        restorationID: "dashboard-task-\(task.id)-complete",
                                         advancesFocus: true, completionConfirmation: state.workspace.settings.todoCompletionConfirmation,
                                         taskTitle: task.title, accessibilityLabel: "Complete \(task.title)"
                                     ) {
@@ -1141,7 +1332,7 @@ private struct DashboardView: View {
                                         isPresented: Binding(
                                             get: { state.describingTaskID == task.id },
                                             set: { state.describingTaskID = $0 ? task.id : nil }
-                                        ), dashboardOrder: 21 + index * 2)
+                                        ), dashboardOrder: 21 + index * 2, restorationID: "dashboard-task-\(task.id)-description")
                                 }
                                 .padding(.vertical, 15)
                                 Divider()
@@ -1177,7 +1368,7 @@ private struct DashboardView: View {
                                         isPresented: Binding(
                                             get: { state.describingAppointmentID == item.id },
                                             set: { state.describingAppointmentID = $0 ? item.id : nil }
-                                        ), dashboardOrder: 110 + index
+                                        ), dashboardOrder: 110 + index, restorationID: "dashboard-appointment-\(item.id)-description"
                                     )
                                     .padding(.top, 2)
                                 }
@@ -1191,6 +1382,7 @@ private struct DashboardView: View {
                 .frame(maxWidth: 900, alignment: .leading)
                 .padding(.horizontal, 34).padding(.vertical, 28)
                 .frame(maxWidth: .infinity, alignment: .center)
+                .background(WorkspaceScrollAnchor(destination: .dashboard))
             }
             Text(statisticsText)
                 .font(.system(size: 11 * scale))
@@ -1206,7 +1398,8 @@ private struct DashboardView: View {
         .background(
             ScreenKeyLoop(
                 itemIDs: openTasks.map(\.id) + upcoming.map(\.id),
-                descriptionPresence: openTasks.map { !$0.taskDescription.isEmpty } + upcoming.map { !$0.itemDescription.isEmpty }))
+                descriptionPresence: openTasks.map { !$0.taskDescription.isEmpty } + upcoming.map { !$0.itemDescription.isEmpty },
+                onReady: { state.restoreInteraction(in: $0) }))
     }
 }
 
@@ -1239,6 +1432,7 @@ private struct TasksView: View {
                                     symbol: task.completedAt == nil ? AppSymbol.incomplete : AppSymbol.complete,
                                     pointSize: 20 * scale,
                                     todoOrder: 10 + index * 4,
+                                    restorationID: "todos-\(task.id)-complete",
                                     advancesFocus: !state.showCompleted,
                                     completionConfirmation: state.workspace.settings.todoCompletionConfirmation,
                                     taskTitle: task.completedAt == nil ? task.title : nil,
@@ -1257,11 +1451,17 @@ private struct TasksView: View {
                                     isPresented: Binding(
                                         get: { state.describingTaskID == task.id },
                                         set: { state.describingTaskID = $0 ? task.id : nil }
-                                    ), todoOrder: 11 + index * 4)
-                                KeyboardButton(symbol: AppSymbol.edit, todoOrder: 12 + index * 4, accessibilityLabel: "Edit To-do") {
+                                    ), todoOrder: 11 + index * 4, restorationID: "todos-\(task.id)-description")
+                                KeyboardButton(
+                                    symbol: AppSymbol.edit, todoOrder: 12 + index * 4, restorationID: "todos-\(task.id)-edit",
+                                    accessibilityLabel: "Edit To-do"
+                                ) {
                                     state.editingTaskID = task.id
                                 }.fixedSize().help("Edit To-do")
-                                KeyboardButton(symbol: AppSymbol.delete, todoOrder: 13 + index * 4, accessibilityLabel: "Delete To-do") {
+                                KeyboardButton(
+                                    symbol: AppSymbol.delete, todoOrder: 13 + index * 4, restorationID: "todos-\(task.id)-delete",
+                                    accessibilityLabel: "Delete To-do"
+                                ) {
                                     state.confirmTaskDeletion(task.id)
                                 }.fixedSize().help("Delete To-do")
                             }
@@ -1276,6 +1476,7 @@ private struct TasksView: View {
                             Divider()
                         }
                     }
+                    .background(WorkspaceScrollAnchor(destination: .tasks))
                 }
             }
         }
@@ -1285,11 +1486,9 @@ private struct TasksView: View {
         .environment(\.font, .system(size: 13 * scale))
         .background(
             ScreenKeyLoop(
-                scope: "todos", itemIDs: state.tasks.map(\.id), descriptionPresence: state.tasks.map { !$0.taskDescription.isEmpty })
+                scope: "todos", itemIDs: state.tasks.map(\.id), descriptionPresence: state.tasks.map { !$0.taskDescription.isEmpty },
+                onReady: { state.restoreInteraction(in: $0) })
         )
-        .sheet(isPresented: Binding(get: { state.editingTaskID != nil }, set: { if !$0 { state.closeTaskEditing() } })) {
-            if let id = state.editingTaskID { TaskEditor(state: state, id: id) }
-        }
     }
 }
 
@@ -1299,6 +1498,7 @@ private struct DescriptionInfoButton: View {
     var dashboardOrder: Int? = nil
     var todoOrder: Int? = nil
     var keyLoopID: String? = nil
+    var restorationID: String? = nil
 
     private var popoverHeight: CGFloat {
         let text = NSAttributedString(string: description, attributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)])
@@ -1313,6 +1513,7 @@ private struct DescriptionInfoButton: View {
         if !description.isEmpty {
             KeyboardButton(
                 symbol: AppSymbol.details, dashboardOrder: dashboardOrder, todoOrder: todoOrder, keyLoopID: keyLoopID,
+                restorationID: restorationID,
                 accessibilityLabel: "Show description"
             ) { isPresented = true }
             .fixedSize()
@@ -1342,6 +1543,7 @@ private struct TaskEditor: View {
             labels: state.workspace.labels,
             substitutionSettings: state.workspace.settings.smartSubstitutions,
             categoryID: Binding(get: { state.task(id)?.labelID }, set: { value in state.editTask(id) { $0.labelID = value } }),
+            restoration: state.taskDraft == nil ? .init(defaults: state.defaults, key: "interaction.taskEditor.\(id)") : nil,
             onDone: state.finishTaskEditing,
             onClose: state.closeTaskEditing
         )
@@ -1450,6 +1652,7 @@ private struct AppointmentsView: View {
                             }
                         }
                     }
+                    .background(WorkspaceScrollAnchor(destination: .appointments))
                 }
             }
         }
@@ -1458,19 +1661,16 @@ private struct AppointmentsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .environment(\.font, .system(size: 13 * scale))
         .background(
-            ScreenKeyLoop(scope: "appointments", controlIDs: controlIDs, requestedFocusID: focus.requestedID, focusRequest: focus.request)
+            ScreenKeyLoop(
+                scope: "appointments", controlIDs: controlIDs, requestedFocusID: focus.requestedID, focusRequest: focus.request,
+                onReady: { state.restoreInteraction(in: $0) })
         )
-        .onChange(of: state.editingAppointmentID) { _, id in
-            guard let id else { return }
-            focus.beganEditing(id, visibleIDs: state.visibleAppointments.map(\.id))
-        }
-        .sheet(
-            isPresented: Binding(get: { state.editingAppointmentID != nil }, set: { if !$0 { state.closeAppointmentEditing() } }),
-            onDismiss: {
+        .onChange(of: state.editingAppointmentID, initial: true) { previous, id in
+            if let id {
+                focus.beganEditing(id, visibleIDs: state.visibleAppointments.map(\.id))
+            } else if previous != nil {
                 focus.restore(visibleIDs: state.visibleAppointments.map(\.id))
             }
-        ) {
-            if let id = state.editingAppointmentID { AppointmentEditor(state: state, id: id) }
         }
     }
     private func row(_ item: DateItem) -> some View {
@@ -1531,6 +1731,7 @@ private struct AppointmentEditor: View {
             categoryID: Binding(
                 get: { state.appointment(id)?.labelID }, set: { value in state.editAppointment(id) { $0.labelID = value } }),
             date: Binding(get: { state.appointment(id)?.date ?? Date() }, set: { value in state.editAppointment(id) { $0.date = value } }),
+            restoration: state.appointmentDraft == nil ? .init(defaults: state.defaults, key: "interaction.appointmentEditor.\(id)") : nil,
             onDone: state.finishAppointmentEditing,
             onClose: state.closeAppointmentEditing
         )
@@ -1622,7 +1823,8 @@ private struct NoteView: View {
                 .background(
                     ScreenKeyLoop(
                         scope: "note", itemIDs: [id],
-                        controlIDs: ["note-title", "note-category", "note-editor", "note-delete", "note-icon"]))
+                        controlIDs: ["note-title", "note-category", "note-editor", "note-delete", "note-icon"],
+                        onReady: { state.restoreInteraction(in: $0) }))
             } else {
                 ContentUnavailableView("Note Unavailable", systemImage: AppSymbol.unavailableNote)
             }
@@ -1684,14 +1886,21 @@ private struct HelpView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("More").font(.system(size: 22 * scale, weight: .semibold))
                     Text("Passing By is open source. Visit the project on GitHub for source code, issues, and further information.")
-                    Link("Open GitHub Repository", destination: URL(string: "https://github.com/christianpflugradt/PassingBy")!)
+                    KeyboardButton(
+                        title: "Open GitHub Repository", keyLoopID: "help-repository", accessibilityLabel: "Open GitHub Repository"
+                    ) {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/christianpflugradt/PassingBy")!)
+                    }
+                    .fixedSize()
                 }
             }
             .frame(maxWidth: 680, alignment: .leading)
             .padding(.horizontal, 34).padding(.vertical, 28)
             .frame(maxWidth: .infinity, alignment: .center)
+            .background(WorkspaceScrollAnchor(destination: .help))
         }
         .environment(\.font, .system(size: 13 * scale))
+        .background(ScreenKeyLoop(scope: "help", controlIDs: ["help-repository"], onReady: { state.restoreInteraction(in: $0) }))
     }
     private func section(_ heading: String, _ copy: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1820,7 +2029,10 @@ private struct MarkdownTextView: NSViewRepresentable {
         }
         if let focusRequest, context.coordinator.lastFocusRequest != focusRequest {
             context.coordinator.lastFocusRequest = focusRequest
-            DispatchQueue.main.async { editor.window?.makeFirstResponder(editor) }
+            DispatchQueue.main.async { [weak editor] in
+                guard let editor, !editor.isHiddenOrHasHiddenAncestor else { return }
+                editor.window?.makeFirstResponder(editor)
+            }
         }
     }
     @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
@@ -1978,6 +2190,9 @@ private final class NoteLineNumberRuler: NSRulerView {
 }
 
 final class NoteEditorTextView: SubstitutionTextView {
+    private let editingHistory = UndoManager()
+    override var undoManager: UndoManager? { editingHistory }
+
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 48, event.modifierFlags.contains(.control), !event.modifierFlags.contains(.command),
             !event.modifierFlags.contains(.option),

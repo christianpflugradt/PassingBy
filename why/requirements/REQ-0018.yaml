@@ -1,0 +1,10 @@
+id: REQ-0018
+name: Complete chronological Appointment access
+description: >-
+  The Appointments screen must offer Chronological and By Category modes. Chronological mode exposes
+  every Appointment matching the selected Category and past visibility, in date order, regardless of
+  upcoming horizon and per-category limits.
+rationale: A compact summary must never hide the only route to a saved Appointment.
+area: appointments
+decisions:
+  - DEC-0002

@@ -1,0 +1,12 @@
+id: REQ-0007
+name: Note identifiers in the sidebar
+description: >-
+  A Note must display its selected native icon or the default icon. Offer a curated set of 49 distinct
+  icons disjoint from symbols reserved for application navigation and actions. Removing a choice must
+  leave existing saved selections usable.
+rationale: >-
+  One stable visual cue helps a user recognise a Note in the compact sidebar without mistaking it for an
+  app action.
+area: notes
+decisions:
+  - DEC-0003

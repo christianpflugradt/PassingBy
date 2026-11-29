@@ -1,0 +1,11 @@
+id: REQ-0004
+name: Category ownership and deletion
+description: >-
+  An item may reference at most one existing Category. Users manage Categories in Settings and choose
+  only existing Categories in item editors. Deleting a Category preserves its items as Uncategorized,
+  resets an affected filter to All and clears or updates affected defaults and schedules.
+rationale: >-
+  Changing the workspace organisation must never destroy its content or leave dangling references.
+area: categories
+decisions:
+  - DEC-0002

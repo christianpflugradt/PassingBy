@@ -1,0 +1,11 @@
+id: REQ-0028
+name: Independent display zoom
+description: >-
+  Each desktop screen and Note must remember its own zoom, persisted across restarts. Zoom ranges from
+  70% to 180% in 10-point steps, defaults to 100%, and has one reset action. Zooming must leave Markdown
+  source and editing history intact.
+rationale: >-
+  Users can change readability for a particular view without altering content or interrupting editing.
+area: desktop
+decisions:
+  - DEC-0003

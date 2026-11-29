@@ -1,0 +1,12 @@
+id: REQ-0026
+name: Native App Lock
+description: >-
+  If App Lock is enabled, a fresh launch, manual lock or system sleep must conceal private UI until
+  native device-owner authentication succeeds. Optional inactivity locking measures time while the app
+  is inactive and cancels the pending lock on a timely return. App Lock defaults off and protects the
+  application interface only.
+rationale: >-
+  The user can prevent casual on-screen exposure while retaining local ownership of their workspace.
+area: security
+decisions:
+  - DEC-0008

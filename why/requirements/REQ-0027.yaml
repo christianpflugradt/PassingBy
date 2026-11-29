@@ -1,0 +1,15 @@
+id: REQ-0027
+name: Restore interaction state
+description: >-
+  Switching screens or Notes must retain focus, selections, scroll positions, caret, in-progress edits
+  and per-editor native Undo or Redo. Restore the last available destination and practical per-screen
+  and per-editor state across restart by identity, with sensible fallbacks and clamped text ranges. Undo
+  and Redo history stays in memory and clears on restart. Keep restored content concealed while App Lock
+  is active.
+rationale: >-
+  Moving between work contexts should not repeatedly destroy editing progress or disturb the user's
+  position.
+area: desktop
+decisions:
+  - DEC-0003
+  - DEC-0009

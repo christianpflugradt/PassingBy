@@ -312,16 +312,8 @@ struct SettingsPicker<Value: Hashable>: NSViewRepresentable {
     override func fieldEditor(for controlView: NSView) -> NSTextView? { editor }
 }
 
-/// AppKit normally clears field-editor history when beginning an editing session.
-/// Dedicated Settings editors keep that history through native re-entry only.
-private final class SettingsEditingUndoManager: UndoManager {
-    var resumingSession = false
-    override func removeAllActions() { if !resumingSession { super.removeAllActions() } }
-    override func removeAllActions(withTarget target: Any) { if !resumingSession { super.removeAllActions(withTarget: target) } }
-}
-
 @MainActor private final class SettingsFieldEditor: NSTextView {
-    let history = SettingsEditingUndoManager()
+    let history = FieldEditingUndoManager()
     override var undoManager: UndoManager? { history }
     // Dedicated field editors must notify their control after replaying text-storage Undo actions.
     @objc func undo(_ sender: Any?) {

@@ -1,0 +1,10 @@
+id: DEC-0009
+name: Persist interaction state and keep history in memory
+context: >-
+  Pre-adoption Product.md section 25 and commit 9f3f35a require an editing session to continue across navigation and
+  practical state to survive restarts. The owner reaffirmed the full obligation during Why adoption.
+decision: >-
+  Restore interaction state by UI or item identity. Keep Undo and Redo per editor in memory only.
+rationale: >-
+  Returning to the same work should preserve the user's position. Undo remains bound to the editing
+  session, while practical location and view settings survive a restart.

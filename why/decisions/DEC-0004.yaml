@@ -1,0 +1,11 @@
+id: DEC-0004
+name: Markdown source as the editing surface
+context: >-
+  Notes hold arbitrary working text including links and code. Pre-adoption Product.md section 12 identifies the
+  stored source as the text being edited.
+decision: >-
+  Edit literal Markdown with native text controls and syntax highlighting. Permit click-to-toggle task
+  markers and deliberate Command-click on recognised links.
+rationale: >-
+  Keep text portable and editable. The two direct interactions reduce the effort of frequent actions
+  while preserving the source representation.

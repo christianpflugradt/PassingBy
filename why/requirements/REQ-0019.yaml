@@ -1,0 +1,11 @@
+id: REQ-0019
+name: Compact upcoming Appointment limits
+description: >-
+  Grouped and Dashboard upcoming views must use a global per-Category cap, default 5, and a horizon of
+  1–365 days, default 14, inclusive from today through the horizon date. Include Uncategorized in the
+  limits. In By Category, expansion must reveal hidden in-horizon rows and Show past must expose
+  retained passed rows without an upcoming cap.
+rationale: Near-term dates stay scannable even when a Category has many appointments.
+area: appointments
+decisions:
+  - DEC-0002

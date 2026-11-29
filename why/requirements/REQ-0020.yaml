@@ -1,0 +1,14 @@
+id: REQ-0020
+name: Independent retention policies
+description: >-
+  Settings must control completed To-do and passed Appointment retention independently. Automatic
+  retention may remove only expired inactive items and must leave open To-dos, today's and future
+  Appointments, and existing Notes intact. Automatic cleanup never adds recovery entries.
+rationale: >-
+  Age-based cleanup keeps current information visible without discarding active work or mixing automatic
+  cleanup with explicit deletion.
+area: data
+decisions:
+  - DEC-0002
+  - DEC-0006
+  - DEC-0012

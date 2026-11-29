@@ -1,11 +1,11 @@
 # Agent Instructions
 
-## Product specification
+## Product specification and verification
 
-- `Product.md` is the authoritative product specification. Read it before product, UX, domain or scope decisions; link to it instead of keeping competing definitions elsewhere. Explicit non-goals are deliberate.
-- Follow its sections 33–34 for interpretation and reviewer decisions. For unspecified minor details, preserve established behaviour and choose the simplest consistent solution. For missing, conflicting or evolving requirements that materially affect behaviour, data safety or scope, inspect tests and relevant Git history, report the uncertainty and leave the product decision to the user. Neither the implementation nor passing tests override the specification.
-- Do not modify `Product.md` merely to make the implementation conform. If the specification should change, report the issue and trade-off and propose the smallest concrete change. An explicitly requested feature or documentation review authorizes updating the affected specification: record well-supported decisions in the relevant sections, keep unresolved material questions for review and do not turn incidental implementation details into constraints.
-- For substantial product work, review the result against the relevant `Product.md` verification criteria and report remaining deviations.
+- Start with [Why](why/README.md) and read the relevant requirements, decisions, components and contracts before changing behaviour, boundaries or interfaces. Use [Product.md](Product.md) for interaction details and review scenarios. Why governs when they disagree.
+- Define intentional changes in Why first. Update the affected code, guide, contract and verification evidence together. Preserve artifact IDs and follow the linked Why specification. Cite requirements using `@verifies` only where the test assertions exercise them.
+- Preserve established behaviour for unspecified minor details. For material ambiguities or implementation discrepancies, inspect tests and history and bring a concrete proposal to the owner. Review the affected product scenarios and report remaining gaps.
+- Synchronize with `mise exec -- please sync --yes`. Run `mise exec -- please run --at pre-commit --checks-only` for local Why checks. CI also runs the checks. Review Swift component dependencies against the changed source because the imported rule infers dependencies only for Rust.
 
 ## Engineering
 
@@ -20,4 +20,4 @@
 ## UI state
 
 - Do not rebuild major view hierarchies for routine interactions such as selection, filtering, editing or toggling; prefer stable native hierarchies with incremental updates.
-- Preserve screen and editor state when switching screens or Notes (`Product.md` sections 12.3 and 25). Keep Undo/Redo history in memory across navigation and never persist it across restarts; persist other restorable UI state, including caret positions. Intentional transitions such as creation, deletion, filtering out an item or closing a dialog may move focus as specified; pick an appropriate surviving control when the original target is unavailable.
+- Preserve screen and editor state as defined in [REQ-0027](why/requirements/REQ-0027.yaml). Keep Undo/Redo history in memory. When an intentional transition removes the original focus target, choose an appropriate surviving control.

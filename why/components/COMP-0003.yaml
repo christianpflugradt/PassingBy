@@ -1,0 +1,24 @@
+id: COMP-0003
+name: Text Editing
+purpose: Interprets Markdown and typing shortcuts while preserving the integrity of literal text.
+scope:
+  - Identifies Markdown spans, links and task markers as source ranges.
+  - Computes the Note status values from the literal text and the current caret position.
+  - Defines and validates substitution settings, resolves input at the insertion boundary and detects protected Markdown code.
+out_of_scope:
+  - description: Saving Note contents or substitution settings to disk.
+    owner: COMP-0001
+  - description: Rendering native controls, applying edits, registering undo and routing keyboard events.
+    owner: COMP-0002
+must_not:
+  - Mutate the workspace or manage native UI state.
+  - Rewrite the Markdown document as part of analysis or return an edit for a protected code range.
+files:
+  - Sources/PassingByCore/MarkdownHighlight.swift
+  - Sources/PassingByCore/NoteEditorStatus.swift
+  - Sources/PassingByCore/SmartSubstitutions.swift
+depends_on: []
+requirements:
+  - REQ-0008
+  - REQ-0029
+  - REQ-0030

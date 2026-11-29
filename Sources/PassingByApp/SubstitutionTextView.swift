@@ -120,13 +120,53 @@ import PassingByCore
 }
 
 @MainActor private final class SubstitutionFieldCell: NSTextFieldCell {
-    let editor: SubstitutionTextView = {
-        let editor = SubstitutionTextView()
+    let editor: SubstitutionFieldEditor = {
+        let editor = SubstitutionFieldEditor()
         editor.isFieldEditor = true
         editor.isRichText = false
         editor.allowsUndo = true
         editor.isAutomaticTextReplacementEnabled = false
         return editor
     }()
+    override func select(
+        withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate anObject: Any?, start selStart: Int,
+        length selLength: Int
+    ) {
+        let previous = editor.history.resumingSession
+        editor.history.resumingSession = true
+        defer { editor.history.resumingSession = previous }
+        super.select(withFrame: rect, in: controlView, editor: textObj, delegate: anObject, start: selStart, length: selLength)
+    }
+    override func edit(withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate anObject: Any?, event: NSEvent?) {
+        let previous = editor.history.resumingSession
+        editor.history.resumingSession = true
+        defer { editor.history.resumingSession = previous }
+        super.edit(withFrame: rect, in: controlView, editor: textObj, delegate: anObject, event: event)
+    }
     override func fieldEditor(for controlView: NSView) -> NSTextView? { editor }
+}
+
+/// AppKit normally clears field-editor history when starting a native editing session.
+final class FieldEditingUndoManager: UndoManager {
+    var resumingSession = false
+    override func removeAllActions() { if !resumingSession { super.removeAllActions() } }
+    override func removeAllActions(withTarget target: Any) { if !resumingSession { super.removeAllActions(withTarget: target) } }
+}
+
+@MainActor private final class SubstitutionFieldEditor: SubstitutionTextView {
+    let history = FieldEditingUndoManager()
+    override var undoManager: UndoManager? { history }
+
+    @objc func undo(_ sender: Any?) {
+        breakUndoCoalescing()
+        let previous = string
+        history.undo()
+        if string != previous { didChangeText() }
+    }
+    @objc func redo(_ sender: Any?) {
+        breakUndoCoalescing()
+        let previous = string
+        history.redo()
+        if string != previous { didChangeText() }
+    }
 }

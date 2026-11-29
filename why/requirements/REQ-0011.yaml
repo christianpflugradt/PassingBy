@@ -1,0 +1,10 @@
+id: REQ-0011
+name: Automatically save edits
+description: >-
+  Save edits to existing content and Settings and accepted new items automatically. The app must not
+  require an explicit Save action or silently drop substantial edits on navigation, normal window close
+  or normal quit.
+rationale: The user can work directly with current information without managing save operations.
+area: data
+decisions:
+  - DEC-0005

@@ -11,6 +11,7 @@ struct KeyboardButton: NSViewRepresentable {
     var dashboardOrder: Int? = nil
     var todoOrder: Int? = nil
     var keyLoopID: String? = nil
+    var restorationID: String? = nil
     var checked: Bool? = nil
     var bordered = false
     var advancesFocus = false
@@ -40,6 +41,7 @@ struct KeyboardButton: NSViewRepresentable {
         button.identifier =
             keyLoopID.map { NSUserInterfaceItemIdentifier($0) } ?? todoOrder.map { NSUserInterfaceItemIdentifier("todos-\($0)") }
             ?? dashboardOrder.map { NSUserInterfaceItemIdentifier("dashboard-\($0)") }
+        button.restorationID = restorationID
         button.advancesFocus = advancesFocus
         button.font = .systemFont(ofSize: pointSize, weight: bold ? .semibold : .regular)
         if checked != nil {
@@ -110,6 +112,7 @@ struct KeyboardButton: NSViewRepresentable {
 }
 
 @MainActor final class KeyboardActionButton: NSButton {
+    var restorationID: String?
     weak var orderedNext: NSView?
     weak var orderedPrevious: NSView?
     weak var focusAfterActivation: NSView?
@@ -166,7 +169,7 @@ struct KeyboardNoteTitle: NSViewRepresentable {
         if let focusRequest, context.coordinator.lastFocusRequest != focusRequest {
             context.coordinator.lastFocusRequest = focusRequest
             DispatchQueue.main.async { [weak field] in
-                guard let field else { return }
+                guard let field, !field.isHiddenOrHasHiddenAncestor else { return }
                 field.window?.makeFirstResponder(field)
             }
         }
@@ -366,14 +369,16 @@ struct ScreenKeyLoop: NSViewRepresentable {
     var controlIDs: [String] = []
     var requestedFocusID: String? = nil
     var focusRequest = 0
+    var onReady: ((NSWindow) -> Void)? = nil
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeNSView(context: Context) -> NSView { NSView() }
     func updateNSView(_ view: NSView, context: Context) {
         let coordinator = context.coordinator
         DispatchQueue.main.async { [weak view, coordinator] in
-            guard let root = view?.window?.contentView else { return }
+            guard let view, !view.isHiddenOrHasHiddenAncestor, let root = view.window?.contentView else { return }
             let prefix = "\(scope)-"
             @MainActor func controls(in parent: NSView) -> [NSView] {
+                guard !parent.isHidden else { return [] }
                 var result: [NSView] = []
                 if let id = parent.identifier?.rawValue, id.hasPrefix(prefix), controlIDs.isEmpty || controlIDs.contains(id) {
                     result.append(parent)
@@ -433,14 +438,6 @@ struct ScreenKeyLoop: NSViewRepresentable {
                     menu.onFocus = { [weak coordinator] view in coordinator?.recordFocus(view, isRow: false, fallback: nil) }
                 }
             }
-            if scope == "note", coordinator.noteID != itemIDs.first {
-                coordinator.noteID = itemIDs.first
-                coordinator.didSetInitialFocus = false
-            }
-            if (scope == "dashboard" || scope == "todos" || scope == "appointments" || scope == "note"), !coordinator.didSetInitialFocus {
-                coordinator.didSetInitialFocus = true
-                if root.window?.attachedSheet == nil { root.window?.makeFirstResponder(ordered.first) }
-            }
             if let focused = coordinator.focused as? KeyboardActionButton, focused.window != nil {
                 coordinator.fallback = focused.focusAfterActivation
             }
@@ -463,6 +460,7 @@ struct ScreenKeyLoop: NSViewRepresentable {
                     target.window?.makeFirstResponder(target)
                 }
             }
+            if let window = root.window { onReady?(window) }
         }
     }
 
@@ -470,8 +468,6 @@ struct ScreenKeyLoop: NSViewRepresentable {
         weak var focused: NSView?
         weak var fallback: NSView?
         var rowWasFocused = false
-        var didSetInitialFocus = false
-        var noteID: UUID?
         var lastFocusRequest = 0
         func recordFocus(_ view: NSView?, isRow: Bool, fallback: NSView?) {
             focused = view
@@ -507,7 +503,7 @@ struct ScreenKeyLoop: NSViewRepresentable {
     }
     private func restoreFocus(_ responder: NSResponder?, selection: NSRange?) {
         guard let window else { return }
-        if let view = responder as? NSView, view.window !== window { focusContent(); return }
+        if let view = responder as? NSView, view.window !== window || view.isHiddenOrHasHiddenAncestor { focusContent(); return }
         guard let responder, window.makeFirstResponder(responder) else { focusContent(); return }
         if let field = responder as? NSTextField, let selection,
             let editor = field.currentEditor() as? NSTextView
@@ -622,17 +618,21 @@ struct WorkspaceKeyboardBridge: NSViewRepresentable {
     let navigation: WorkspaceKeyboardNavigation
     let contextHelp: ContextHelpController
     var onHelp: () -> Void
+    var onAttach: (NSWindow) -> Void
     func makeCoordinator() -> Coordinator { Coordinator(navigation, contextHelp: contextHelp, onHelp: onHelp) }
     func makeNSView(context: Context) -> NSView {
         let view = ContentAnchor()
         view.navigation = navigation
+        view.onAttach = onAttach
         return view
     }
     func updateNSView(_ view: NSView, context: Context) {
         context.coordinator.onHelp = onHelp
         DispatchQueue.main.async { [weak view, navigation] in
-            navigation.window = view?.window
+            guard let view, let window = view.window else { return }
+            navigation.window = window
             navigation.contentAnchor = view
+            onAttach(window)
             if let helpMenu = NSApp.mainMenu?.items.first(where: { $0.title == "Help" })?.submenu,
                 NSApp.helpMenu !== helpMenu
             {
@@ -647,6 +647,14 @@ struct WorkspaceKeyboardBridge: NSViewRepresentable {
     }
     @MainActor final class ContentAnchor: NSView {
         weak var navigation: WorkspaceKeyboardNavigation?
+        var onAttach: ((NSWindow) -> Void)?
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            navigation?.window = window
+            navigation?.contentAnchor = self
+            onAttach?(window)
+        }
         override var acceptsFirstResponder: Bool { true }
         override func keyDown(with event: NSEvent) {
             if event.modifierFlags.intersection([.command, .option, .control]).isEmpty,

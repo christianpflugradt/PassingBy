@@ -1,6 +1,7 @@
 import Foundation
 import PassingByCore
 
+// @verifies REQ-0016
 func testScheduledTodoDatesAndCompatibility() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -65,6 +66,7 @@ func testScheduledTodoDatesAndCompatibility() throws {
     expect(workspace.scheduledTodos[0].categoryID == nil, "deleting a selected Category makes the schedule Uncategorized")
 }
 
+// @verifies REQ-0016
 func testScheduledTodoGenerationAndAtomicPersistence() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 0)!

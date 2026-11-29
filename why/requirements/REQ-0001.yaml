@@ -1,0 +1,13 @@
+id: REQ-0001
+name: Local offline workspace
+description: >-
+  The macOS 14+ desktop app must let a single user create, read, edit and organise Notes, To-dos and
+  Appointments with local storage and without network access, accounts, cloud services or collaboration.
+rationale: >-
+  Users can use their private working information without connectivity or a service provider.
+area: scope
+decisions:
+  - DEC-0001
+test_exemption: >-
+  The Offline and scope checks in Product.md verify core workflows with networking disabled and inspect
+  the shipped app for service dependencies and account or collaboration entry points.

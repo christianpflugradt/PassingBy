@@ -1,6 +1,7 @@
 import Foundation
 import PassingByCore
 
+// @verifies REQ-0013
 func testHistoricalWorkspaceFixtures() throws {
     for name in ["initial-workspace", "legacy-filter-workspace"] {
         let source = Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures")!

@@ -1,0 +1,11 @@
+id: REQ-0025
+name: Settings navigation and accessibility
+description: >-
+  Settings must offer keyboard-accessible local section navigation synchronized with one scrollable
+  content area. Current section changes must be stable, exposed to assistive technology and avoid
+  stealing focus. Reachable controls must remain available at supported widths and zoom levels and
+  preserve appropriate focus when controls or sheets change.
+rationale: Users can find and edit settings quickly with either pointer or keyboard.
+area: desktop
+decisions:
+  - DEC-0003

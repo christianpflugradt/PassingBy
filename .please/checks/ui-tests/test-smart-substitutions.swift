@@ -1,6 +1,7 @@
 import AppKit
 import PassingByCore
 
+// @verifies REQ-0029
 @MainActor func runSmartSubstitutionNativeTests() {
     let window = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 680, height: 570), styleMask: [.titled, .closable], backing: .buffered, defer: false)
@@ -112,8 +113,10 @@ import PassingByCore
     check(editor.string == "|sqrt| 👩🏽‍💻", "Unicode replacements do not recursively substitute")
     let noteEditor = NoteEditorTextView(frame: window.contentView!.bounds)
     noteEditor.allowsUndo = true; noteEditor.substitutionSettings.enabled = true; noteEditor.indentWidth = 4
+    noteEditor.undoManager?.groupsByEvent = false
     window.contentView?.addSubview(noteEditor); window.makeFirstResponder(noteEditor)
     type(":)\t", into: noteEditor)
+    // @verifies REQ-0009
     check(noteEditor.string == "🙂    ", "Note Tab preserves indentation spaces and triggers Automatic")
     noteEditor.undoManager?.undo()
     check(noteEditor.string == ":)    ", "Note indentation boundary survives substitution Undo")
@@ -132,6 +135,7 @@ import PassingByCore
     guard let fieldEditor = title.currentEditor() as? SubstitutionTextView else {
         fatalError("Title did not receive substitution field editor")
     }
+    fieldEditor.undoManager?.groupsByEvent = false
     fieldEditor.setSelectedRange(NSRange(location: 0, length: fieldEditor.string.utf16.count))
     type("|sqrt|", into: fieldEditor)
     check(fieldEditor.string == "√", "title field uses same native matcher")
@@ -160,6 +164,7 @@ import PassingByCore
         with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, characters: " ",
         charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)!
     table.keyDown(with: space)
+    // @verifies REQ-0030
     check(managed.automaticOverrides[":)"] == false, "table Space toggles built-in Automatic")
     button("New Custom Mapping").performClick(nil)
     customInput.stringValue = "abc"; customOutput.string = "multi 👩🏽‍💻 output"

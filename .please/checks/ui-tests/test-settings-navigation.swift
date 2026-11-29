@@ -28,6 +28,7 @@ import PassingByCore
     }
     @MainActor static func runTests() {
         runSmartSubstitutionNativeTests()
+        runWorkspaceRestorationTests()
         let app = NSApplication.shared
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 640, height: 360), styleMask: [.titled, .closable, .resizable], backing: .buffered,
@@ -64,6 +65,7 @@ import PassingByCore
         let hidden = add(SettingsNativeButton(title: "Hidden", target: nil, action: nil), "settings-126-hidden")
         hidden.isHidden = true
         let sidebar = add(SettingsNativeButton(title: "Sidebar", target: nil, action: nil), "sidebar-settings")
+        let sidebarHelp = add(SettingsNativeButton(title: "Help", target: nil, action: nil), "sidebar-help")
         app.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         RunLoop.current.run(until: Date().addingTimeInterval(0.15))
@@ -93,6 +95,36 @@ import PassingByCore
         check(loop.handle(tab(true)) == nil && loop.currentControl() === field, "Shift-Tab enters text field")
         loop.select(sidebar)
         check(loop.handle(tab()) != nil && window.firstResponder === sidebar, "Settings does not intercept sidebar traversal")
+        // @verifies REQ-0031
+        let workspaceNavigation = WorkspaceKeyboardNavigation()
+        workspaceNavigation.window = window
+        loop.select(field)
+        let selection = NSRange(location: 2, length: 4)
+        (field.currentEditor() as! NSTextView).setSelectedRange(selection)
+        workspaceNavigation.focusSidebar(id: "sidebar-settings")
+        check(window.firstResponder === sidebar, "Workspace navigation finds the current sidebar destination by identity")
+        func key(_ code: UInt16, _ characters: String, in target: NSWindow) -> NSEvent {
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: target.windowNumber, context: nil,
+                characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)!
+        }
+        check(
+            workspaceNavigation.handle(key(125, "", in: window)) == nil && window.firstResponder === sidebarHelp, "Down moves in the rail")
+        check(workspaceNavigation.handle(key(53, "\u{1b}", in: window)) == nil, "Escape exits the rail")
+        check(
+            loop.currentControl() === field && (field.currentEditor() as? NSTextView)?.selectedRange() == selection,
+            "Rail restores selection")
+        let help = ContextHelpController()
+        help.toggle(
+            .init(title: "Settings Shortcuts", sections: [.init(title: "Navigation", rows: [.init("⌥⌘S", "Focus sidebar")])]),
+            from: window)
+        guard let panel = help.panel else { fatalError("Context help opens a native panel") }
+        check(panel.title == "Settings Shortcuts", "The panel displays the supplied context")
+        check(help.handle(key(36, "\r", in: panel)) == nil, "Contextual help consumes Return instead of dispatching an underlying action")
+        check(help.handle(key(53, "\u{1b}", in: panel)) == nil, "Escape closes contextual help")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        check(help.panel == nil && loop.currentControl() === field, "Help restores the preceding control")
+        check((field.currentEditor() as? NSTextView)?.selectedRange() == selection, "Help restores the preceding text selection")
         loop.select(first)
         check(loop.handle(tab(modifiers: .control)) != nil && loop.currentControl() === first, "Modified Tab is not intercepted")
         loop.refresh(request: 1, id: "settings-120-name")
@@ -171,6 +203,7 @@ import PassingByCore
             return window.firstResponder === view || (view as? NSControl)?.currentEditor() === window.firstResponder
         }
         settle()
+        // @verifies REQ-0025
         let sectionButtons = SettingsSection.allCases.map { control($0.navigationID) as! NSButton }
         check(
             sectionButtons.map(\.title) == SettingsSection.allCases.map(\.title), "Every top-level section has navigation in content order")
@@ -230,6 +263,7 @@ import PassingByCore
         sectionButtons[0].keyDown(with: up)
         check(window.firstResponder === sectionButtons.last!, "Arrow keys move between local section entries")
         activate(SettingsSection.dashboard.navigationID)
+        // @verifies REQ-0004
         let categoryField = control("settings-120-name")
         let list = control("settings-100-list") as! NSTableView
         check(list.numberOfRows == 2, "Category list shows persisted Categories")
@@ -290,6 +324,7 @@ import PassingByCore
         finalLoop.refresh(request: 0, id: nil)
         check(focused("settings-610-inactive"), "Removing inactivity field preserves nearby focus")
         // Recovery uses isolated data and the real native sheet, including keyboard focus.
+        // @verifies REQ-0021
         let recoveryNote = Note(
             title: "Working notes", contentMarkdown: "# Research\n\n- [x] Preserve this Markdown\n\n```swift\nlet value = 42\n```",
             labelID: state.workspace.labels[0].id, iconName: "book")
@@ -390,6 +425,7 @@ import PassingByCore
         settle()
         check(window.attachedSheet == nil && focused("settings-700-deleted"), "Escape closes recovery and restores Settings focus")
         activate("settings-700-deleted")
+        // @verifies REQ-0026
         state.lockNow()
         settle()
         check(
@@ -426,6 +462,7 @@ import PassingByCore
             }
         }
         // Compact layouts keep the same native controls and make every control reachable.
+        // @verifies REQ-0025, REQ-0028
         let preservedControl = control("settings-010-todos")
         for (width, zoom) in [(582.0, 100), (582.0, 180), (1060.0, 70)] {
             state.change { $0.settings.screenZoom["settings"] = zoom }
@@ -461,6 +498,7 @@ import PassingByCore
         state.labelID = state.workspace.labels.first!.id
         settle()
         activate(SettingsSection.categories.navigationID)
+        // @verifies REQ-0027
         let nameField = control("settings-120-name") as! NSTextField
         window.makeFirstResponder(nameField)
         let nameEditor = nameField.currentEditor() as! NSTextView
@@ -513,10 +551,12 @@ import PassingByCore
             "Undo stays bound to the edited Category: field=\(nameField.stringValue), model=\(state.label?.name ?? "nil"), original=\(originalName), other=\(state.workspace.labels.first { $0.id == otherCategory.id }?.name ?? "nil"), expectedOther=\(otherCategory.name)"
         )
         activate(SettingsSection.todos.navigationID)
+        // @verifies REQ-0027, REQ-0026
         let persistedOffset = scrollTop()
         state.flush()
         let reloadedState = WorkspaceState(
             try! AppStore(persistence: WorkspacePersistence(url: directory.appendingPathComponent("workspace.json"))))
+        check(reloadedState.isLocked, "Recreating workspace state with App Lock enabled starts locked")
         reloadedState.destination = .settings
         let replacementHost = NSHostingView(rootView: SettingsSurfaceTestView(state: reloadedState))
         window.contentView = replacementHost

@@ -1,0 +1,13 @@
+id: REQ-0024
+name: Dashboard lifetime totals
+description: >-
+  Show exactly three workspace-wide lifetime counts on Dashboard: inclusive local calendar days since
+  the saved start date, completed To-dos and passed Appointments. Totals must be independent of
+  filtering and survive automatic retention. Explicit deletion excludes its item and restoration re-
+  includes it once.
+rationale: >-
+  The totals provide simple usage context without treating the workspace as an analytics or productivity
+  system.
+area: dashboard
+decisions:
+  - DEC-0002

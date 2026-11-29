@@ -1,0 +1,12 @@
+id: REQ-0014
+name: To-do completion and reopening
+description: >-
+  To-dos must have one open or completed state. Accepting completion records it durably and removes the
+  item from the default active list. Show Completed exposes retained completed items distinctly.
+  Reopening clears completion without requiring the completion confirmation.
+rationale: >-
+  The active view should reflect current obligations while leaving accidental or premature completion
+  reversible.
+area: todos
+decisions:
+  - DEC-0002

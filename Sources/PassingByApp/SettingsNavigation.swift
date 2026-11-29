@@ -260,6 +260,7 @@ struct SettingsSurface: NSViewRepresentable {
         view.isHidden = !visible
         if returning {
             DispatchQueue.main.async { SettingsFocusRestoration.restore(in: view) }
+            state.restoreInteraction(in: view.window)
         }
     }
 }

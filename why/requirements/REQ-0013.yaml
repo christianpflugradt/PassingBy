@@ -1,0 +1,13 @@
+id: REQ-0013
+name: Read workspaces from prior releases
+description: >-
+  Updates must open supported older workspaces without user action or loss of their existing items and
+  settings, including migrating the former Passing by directory. New fields must have safe defaults when
+  absent, unfamiliar field names must be tolerated, and loaded data must remain writable using the
+  updated app.
+rationale: >-
+  A routine update must preserve the workspace instead of imposing data migration or cleanup on its
+  owner.
+area: data
+decisions:
+  - DEC-0006

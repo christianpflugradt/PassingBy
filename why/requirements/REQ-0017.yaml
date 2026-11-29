@@ -1,0 +1,11 @@
+id: REQ-0017
+name: Date-based Appointment lifecycle
+description: >-
+  An Appointment must represent one local calendar date. Today and future dates are active. A date
+  earlier than today is passed. Show past must expose retained passed items, which remain editable and
+  can become active again by changing their date.
+rationale: >-
+  The active view follows what is coming up while dates remain useful without a calendar event model.
+area: appointments
+decisions:
+  - DEC-0002

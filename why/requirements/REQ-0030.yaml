@@ -1,0 +1,12 @@
+id: REQ-0030
+name: Manage the substitution catalog
+description: >-
+  Keep the built-in mappings in Product.md fixed except for per-rule Automatic overrides. Persist
+  overrides and valid custom mappings. Invalid or duplicate custom inputs must leave the saved rules
+  intact. Custom rules default to Automatic off and can be edited or removed.
+rationale: >-
+  Users can personalise typing shortcuts without accidentally damaging the built-in catalog or their
+  latest valid mapping.
+area: text
+decisions:
+  - DEC-0010

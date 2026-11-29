@@ -90,11 +90,19 @@ struct SettingsView: View {
             }
         }
         .onChange(of: state.labelID) { _, id in UserDefaults.standard.set(id?.uuidString, forKey: "settings.category") }
+        .onChange(of: state.isLocked) { _, locked in
+            guard locked else { return }
+            importFlow.showSubstitutions = false
+            importFlow.selectingFile = false
+            importFlow.preview = nil
+            importFlow.fileError = nil
+        }
         .environment(\.font, .system(size: 13 * scale))
         .environment(\.settingsPointSize, 13 * scale)
         .fileImporter(
             isPresented: $importFlow.selectingFile, allowedContentTypes: [.plainText, UTType(filenameExtension: "tsv") ?? .plainText]
         ) { result in
+            guard !state.isLocked else { return }
             switch result {
             case .success(let url):
                 let access = url.startAccessingSecurityScopedResource()

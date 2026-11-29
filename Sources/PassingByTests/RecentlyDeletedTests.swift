@@ -1,6 +1,7 @@
 import Foundation
 import PassingByCore
 
+// @verifies REQ-0021, REQ-0024
 func testRecentlyDeletedRoundTripAndRestoration() throws {
     let now = Date()
     let category = Label(name: "Work")
@@ -49,6 +50,7 @@ func testRecentlyDeletedRoundTripAndRestoration() throws {
         "missing Categories restore as Uncategorized for every item type")
 }
 
+// @verifies REQ-0006, REQ-0020, REQ-0021, REQ-0024
 func testRecentlyDeletedExpiryAndRetention() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
@@ -112,6 +114,7 @@ func testRecentlyDeletedExpiryAndRetention() throws {
     expect(later.tasks.count == 1 && later.dates.count == 1, "Never retention is respected after recovery")
 }
 
+// @verifies REQ-0021
 func testRecentlyDeletedMigrationAndAtomicPersistence() throws {
     let files = FileManager.default
     let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)

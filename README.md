@@ -35,18 +35,18 @@ Your workspace is saved automatically at `~/Library/Application Support/Passing 
 
 Optional App Lock uses native macOS authentication to protect access to the application UI. It does **not** encrypt the workspace file.
 
-Smart Substitutions default off. Enable them in Settings and open Manage Substitutions… to configure Automatic rules or add custom mappings. Type `|sqrt|` for √; Automatic rules convert whole inputs after Space, Tab or Return. Escape a literal sequence as `\|sqrt|` (the backslash stays), or Undo once to restore the typed sequence. Code fences and inline code are protected. See [Product.md section 21.8](Product.md#218-smart-substitutions) for the catalog, delimiter escaping, and exact matching rules.
+Smart Substitutions default off. Enable them in Settings and open Manage Substitutions… to configure Automatic rules or add custom mappings. Type `|sqrt|` for √; Automatic rules convert whole inputs after Space, Tab or Return. Escape a literal sequence as `\|sqrt|` (the backslash stays), or Undo once to restore the typed sequence. Code fences and inline code are protected. See the [product guide](Product.md#smart-substitutions) for the catalog and exact matching rules.
 
 ## Development
 
-You need Apple Command Line Tools with Swift 6 or later (`xcode-select --install`) and [Mise](https://mise.jdx.dev/) for the commands below. No separate Node.js runtime is required to build or run the app. See [Product.md](Product.md) for the product specification.
+You need Apple Command Line Tools with Swift 6 or later (`xcode-select --install`) and [Mise](https://mise.jdx.dev/) for the commands below. No separate Node.js runtime is required to build or run the app. See [Why](why/README.md) for the product specification and [Product.md](Product.md) for interaction details and review scenarios.
 
 From the repository root:
 
 ```sh
 mise install
 mise run build
-mise run test-ui # Native Settings focus and substitution editing tests; requires a macOS desktop session.
+mise run test-ui # Native restoration, Settings and substitution tests. Requires a macOS desktop session.
 ```
 
 `mise run build` creates `build/Passing By.app`. Open that bundle from Finder to run it. The build is ad hoc signed. Local builds have a separate development app identity and display “Development build” in About.
@@ -61,7 +61,7 @@ Use `mise verify` for a quick fail-fast check, `mise exec -- please run --at pre
 Plain commands need mise shell activation; installation alone does not activate tools. See [.please/README.md](.please/README.md)
 for setup, execution points and the release contract.
 
-Pre-commit checks Swift, Python and shell formatting. Pre-push runs all unit tests, the verified app
+Pre-commit checks Swift, Python and shell formatting and validates Why. Pre-push runs all unit tests, the verified app
 build, native UI tests, workflow validation and offline release-tooling tests,
 plus shared security/license checks. CI runs the same gate without native UI tests.
 The package has no external dependencies, so there is no dependency audit; a security check fails once a dependency lockfile appears. `please status --details` shows saved results.

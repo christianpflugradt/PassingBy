@@ -1,0 +1,12 @@
+id: DEC-0011
+name: Why owns binding product intent
+context: >-
+  Passing By has a detailed Product.md with product rules and reviewer guidance. The owner requested one
+  clear authority and guidance that remains useful to coding agents.
+decision: >-
+  Keep binding requirements, decision rationale, ownership and interface promises in Why. Keep
+  Product.md as a concise guide for interaction details and repeatable reviews linked by the relevant
+  requirements. Put contributor workflow in AGENTS.md.
+rationale: >-
+  A single set of permanent requirements lets contributors and agents trace changes to evidence. A short
+  guide still makes related interaction details easy to use.

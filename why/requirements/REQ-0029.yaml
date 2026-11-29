@@ -1,0 +1,13 @@
+id: REQ-0029
+name: Apply Smart Substitutions only to deliberate typing
+description: >-
+  Smart Substitutions are local and off by default. When enabled, apply explicit delimiter sequences or
+  enabled whole-input Automatic rules only in the specified content fields, using the grammar in
+  Product.md. Protect Markdown code, marked text, pasted and programmatic edits and existing content.
+  Change only the matched range and preserve one-step native Undo and Redo.
+rationale: >-
+  Users can type useful symbols quickly without unexpected changes to code, imported text or previously
+  saved work.
+area: text
+decisions:
+  - DEC-0010

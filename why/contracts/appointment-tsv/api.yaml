@@ -1,0 +1,10 @@
+id: API-0001
+name: Appointment TSV input
+version: 0
+contracts:
+  - id: CON-0001
+    name: Appointment rows
+    document: format.md
+    requirements:
+      - REQ-0017
+      - REQ-0022

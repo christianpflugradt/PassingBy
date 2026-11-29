@@ -1,0 +1,14 @@
+id: REQ-0002
+name: Lightweight product scope
+description: >-
+  The application must stay within the scope boundaries in Product.md. Its three item types must remain
+  available through the main application without an organisational hierarchy or separate capture
+  channel.
+rationale: >-
+  Additional workflow concepts would make short-lived information harder to capture and maintain.
+area: scope
+decisions:
+  - DEC-0002
+test_exemption: >-
+  The scope review in the Offline and scope checks in Product.md inspects the app and data model for excluded
+  capabilities. A finite interaction test cannot establish the absence of entire feature families.

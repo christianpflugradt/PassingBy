@@ -1,0 +1,12 @@
+id: REQ-0006
+name: Note lifecycle and order
+description: >-
+  Every Note must be independently editable and directly accessible through the sidebar when it matches
+  the filter. New Notes are committed immediately and appended to a persisted order that the user may
+  rearrange across all Notes. Existing Notes must never be archived, completed, versioned or deleted by
+  retention.
+rationale: >-
+  Notes stay readily accessible while the user decides how long each working document stays relevant.
+area: notes
+decisions:
+  - DEC-0002

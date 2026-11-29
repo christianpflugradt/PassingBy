@@ -2,7 +2,7 @@
 
 The separately installed published CLI in `mise.toml` governs this project.
 Candidate binaries never govern their own validation. Local Rules contain only
-Passing By tooling (rule scripts in `.please/checks/`, release glue in `.github/scripts/`, build tools in `tools/`); the baseline Rule Sets and independent provider import use immutable pins. All Rule Sets and the provider share one reviewed revision.
+Passing By tooling (rule scripts in `.please/checks/`, release glue in `.github/scripts/`, build tools in `tools/`); the baseline Rule Sets and independent provider import use immutable pins.
 
 ## Setup
 
@@ -41,6 +41,11 @@ and requires manual integration. Other configured hook paths are retained.
 | native-build | pre-push, check, release |
 | ui-tests | pre-push only; requires a macOS desktop session |
 | python-tests | pre-push, check |
+
+The imported Why rule set validates artifact structure, documentation links, test citations and
+component ownership at pre-commit, pre-push and CI's check point. The matching mise include
+supplies yq and Pandoc. Run `mise exec -- please run --at pre-commit --checks-only` for local
+feedback after synchronizing. Review Swift dependencies separately when a component changes.
 
 `swift run PassingByTests` runs all unit and compatibility tests in one Rule.
 The native build compiles, assembles and verifies the ad hoc signed app bundle.

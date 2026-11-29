@@ -1,0 +1,11 @@
+id: DEC-0012
+name: Separate recovery from retention
+context: >-
+  Temporary content should leave the active view when it is no longer useful. The previous product
+  specification defines distinct lifecycles for automatic expiry and a user's explicit deletion.
+decision: >-
+  Keep manual deletion snapshots for 30 calendar days in Recently Deleted. Keep ordinary retention
+  independent for completed To-dos and passed Appointments, and leave active Notes under user control.
+rationale: >-
+  A recovery window lets users reverse an accidental deletion. Keeping automatic expiry separate
+  preserves a focused recovery list while letting intentionally retained content remain available.

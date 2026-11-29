@@ -1,0 +1,12 @@
+id: DEC-0006
+name: Preserve local workspace data
+context: >-
+  The workspace contains user-created content that can span many app releases. Pre-adoption Product.md sections 7 and
+  28 require compatibility and visible failure handling.
+decision: >-
+  Keep the existing JSON workspace and a last-readable backup. Preserve old saved content, fill in newly
+  added fields, and only publish bulk import, restoration or scheduled generation after saving their
+  complete change.
+rationale: >-
+  The documented local JSON format is acceptable without a storage-engine migration. Compatibility,
+  recoverability and predictable retries take priority when changing saved data.

@@ -1,0 +1,11 @@
+id: API-0002
+name: Saved workspace
+version: 0
+contracts:
+  - id: CON-0002
+    name: Opening and updating saved workspaces
+    document: compatibility.md
+    requirements:
+      - REQ-0011
+      - REQ-0012
+      - REQ-0013

@@ -1,0 +1,14 @@
+id: REQ-0021
+name: Confirmed deletion and recovery
+description: >-
+  Explicit item deletion must require confirmation and move each Note, To-do or Appointment to Recently
+  Deleted for 30 local calendar days. Recovery must ignore the global filter, preserve identity and
+  content, and restore once without changing the filter or reopening an inactive item. A missing
+  Category resolves to Uncategorized, restored inactive items receive a fresh retention window, and a
+  failed restoration keeps its entry available.
+rationale: >-
+  Users can reverse destructive mistakes while the active workspace and recovery list remain distinct.
+area: data
+decisions:
+  - DEC-0006
+  - DEC-0012
