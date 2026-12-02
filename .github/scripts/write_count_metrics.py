@@ -20,8 +20,7 @@ def lines_of_code(scc_report: list[LanguageCount]) -> int:
 def test_count(output: str) -> int:
     matches = list(re.finditer(r"^PassingByTests: (\d+) tests passed \(all suites\)$", output, re.MULTILINE))
     if len(matches) != 1:
-        message = "The test output has no summary line for all suites"
-        raise ValueError(message)
+        raise ValueError("The test output has no summary line for all suites")
     return int(matches[0][1])
 
 
