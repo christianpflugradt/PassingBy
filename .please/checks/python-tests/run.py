@@ -5,11 +5,11 @@ import unittest
 from pathlib import Path
 
 
-def main():
+def main() -> int:
     root = Path.cwd()
     directories = [root / ".github/scripts", *sorted((root / ".please/checks").iterdir())]
     suite = unittest.TestSuite()
-    for directory in filter(Path.is_dir, directories):
+    for directory in (path for path in directories if path.is_dir()):
         suite.addTests(unittest.TestLoader().discover(str(directory), "test_*.py", top_level_dir=str(directory)))
     return 0 if unittest.TextTestRunner().run(suite).wasSuccessful() else 1
 

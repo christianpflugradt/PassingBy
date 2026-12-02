@@ -7,8 +7,9 @@ Passing By tooling (rule scripts in `.please/checks/`, release glue in `.github/
 ## Setup
 
 Prepare Swift 6+ and Apple Command Line Tools on macOS. Run `mise trust`,
-`mise install` and `mise setup` to install the exact Node, Python, actionlint
-and Gitleaks versions in `mise.toml` and fetch locked npm dependencies.
+`mise install` and `mise run setup` to prepare the tools pinned in `mise.toml`
+and its includes. The Python ruleset supplies Ruff and basedpyright. Mise uses
+uv to install basedpyright.
 Use the published Please Behave version in `mise.toml`, then synchronize:
 
 ```sh
@@ -36,7 +37,7 @@ and requires manual integration. Other configured hook paths are retained.
 
 | Local Rule | Execution points |
 | --- | --- |
-| format-swift, format-python | pre-commit, pre-push, check |
+| format-swift | pre-commit, pre-push, check |
 | swift-tests | pre-push, check |
 | native-build | pre-push, check, release |
 | ui-tests | pre-push only; requires a macOS desktop session |
@@ -51,9 +52,11 @@ feedback after synchronizing. Review Swift dependencies separately when a compon
 The native build compiles, assembles and verifies the ad hoc signed app bundle.
 Unit tests, build and UI tests share the `swift` resource lock. Unit/UI
 commands build their own inputs, so they do not depend on the release app build.
-Native UI tests are excluded from CI and Release Candidate. The two local format Rules check one
-tool each (`swift format`, `ruff format --check`) and never edit files; the imported
-`format-shell` Rule checks `shfmt -d`. The developer and agent command `mise run format` applies all three.
+Native UI tests are excluded from CI and Release Candidate. The local `format-swift`
+Rule and the imported `python-format` and `format-shell` Rules check formatting.
+The developer and agent command `mise run format` applies all three.
+The imported Python rules also check the dependency stack, lint and types at
+pre-push and check using `.ruff.toml` and `pyrightconfig.json` for lint and types.
 
 The external `rulesets/security` and `rulesets/open-source-software` sets run filename,
 Gitleaks and byte-for-byte license checks at check and pre-push. Check reads the
@@ -86,7 +89,7 @@ The npm audit needs advisory access in CI; release reuses its result.
 `.github/workflows/statistics.yml` runs on pushes to main and manually. Job `collect` runs the unit tests with
 coverage instrumentation, measures the line coverage of `PassingByCore` with llvm-cov, counts production Swift lines
 in `Sources/PassingByApp` and `Sources/PassingByCore` with the scc version pinned in `mise.toml` and takes the test
-count from the `PassingByTests` summary. `.github/scripts/write-*-metrics.py` write the metric files. Job `publish`
+count from the `PassingByTests` summary. `.github/scripts/write_*_metrics.py` write the metric files. Job `publish`
 alone uses `STATISTICS_TOKEN` to dispatch them to badges-and-stuff. Structure is checked by the shared
 `statistics-workflow` rule.
 

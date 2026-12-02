@@ -1,0 +1,9 @@
+{
+  "typeCheckingMode": "all",
+  "executionEnvironments": [
+    {
+      "root": ".github/scripts",
+      "extraPaths": [".github/scripts"]
+    }
+  ]
+}

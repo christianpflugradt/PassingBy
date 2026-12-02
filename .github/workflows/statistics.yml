@@ -33,11 +33,11 @@ jobs:
           xcrun llvm-cov export --summary-only -instr-profile=build/coverage.profdata "$bin_path/PassingByTests" \
             Sources/PassingByCore >build/coverage-export.json
       - name: Write coverage metrics
-        run: python3 .github/scripts/write-coverage-metrics.py build/coverage-export.json build/statistics
+        run: python3 .github/scripts/write_coverage_metrics.py build/coverage-export.json build/statistics
       - name: Write lines of code and test count metrics
         run: |
           scc --format json --include-ext swift Sources/PassingByApp Sources/PassingByCore >build/scc.json
-          python3 .github/scripts/write-count-metrics.py build/scc.json build/test-output.txt build/statistics
+          python3 .github/scripts/write_count_metrics.py build/scc.json build/test-output.txt build/statistics
       - name: Upload statistics metrics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
