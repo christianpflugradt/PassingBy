@@ -53,10 +53,14 @@ The native build compiles, assembles and verifies the ad hoc signed app bundle.
 Unit tests, build and UI tests share the `swift` resource lock. Unit/UI
 commands build their own inputs, so they do not depend on the release app build.
 Native UI tests are excluded from CI and Release Candidate. The local `format-swift`
-Rule and the imported `python-format` and `format-shell` Rules check formatting.
+Rule and the imported `python-format` and `shell-format` Rules check formatting.
 The developer and agent command `mise run format` applies all three.
 The imported Python rules also check the dependency stack, lint and types at
 pre-push and check using `.ruff.toml` and `pyrightconfig.json` for lint and types.
+The imported Shell rules discover tracked scripts by extension or shebang and
+check POSIX shell formatting through `.editorconfig`. At pre-push and check,
+they also validate the shell stack, lint with `.shellcheckrc` and check for
+inline ShellCheck suppressions.
 
 The external `rulesets/security` and `rulesets/open-source-software` sets run filename,
 Gitleaks and byte-for-byte license checks at check and pre-push. Check reads the
@@ -137,7 +141,7 @@ release unless breaking; breaking changes are major because Passing By is alread
 1.x. Scoped reverts cancel unreleased originals in version calculation and notes.
 There is no commit-history or PR-title validation; history analysis for versioning
 remains. Offline release tests cover policy, lifecycle, source/version guards and
-artifact rejection. Workflow syntax (`workflows`), shell scripts (`shell`) and npm advisories (`npm-audit`) are checked by shared rules from the open-source-software ruleset.
+artifact rejection. Shared rules check workflow syntax and npm advisories.
 
 ## Shared release evidence
 
