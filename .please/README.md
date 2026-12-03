@@ -105,6 +105,7 @@ wait fourteen days. Release timestamps are required, and strict internal checks
 keep updates pending until eligible. Branches refresh when main advances.
 Minor, patch and digest updates, plus grouped GitHub Actions updates, auto-merge
 after green CI through Renovate; other major updates remain manual.
+Monthly lockfile maintenance is configured for automerge.
 
 ## Release contract
 
