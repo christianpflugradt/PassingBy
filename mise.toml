@@ -18,7 +18,7 @@ node = "26.13.1"
 python = "3.15.2"
 uv = "0.13.10"
 "aqua:boyter/scc" = "4.1.0"
-gh = "2.105.0"
+gh = "2.106.0"
 
 [tasks.build]
 description = "Build a local macOS app bundle"
