@@ -119,9 +119,33 @@ import PassingByCore
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-@MainActor private final class SubstitutionFieldCell: NSTextFieldCell {
-    let editor: SubstitutionFieldEditor = {
-        let editor = SubstitutionFieldEditor()
+@MainActor private final class SubstitutionFieldCell: FieldEditorCell<SubstitutionFieldEditor> {
+}
+
+/// AppKit normally clears field-editor history when starting a native editing session.
+final class FieldEditingUndoManager: UndoManager {
+    var resumingSession = false
+    override func removeAllActions() { if !resumingSession { super.removeAllActions() } }
+    override func removeAllActions(withTarget target: Any) { if !resumingSession { super.removeAllActions(withTarget: target) } }
+}
+
+@MainActor protocol FieldEditing: NSTextView {
+    var history: FieldEditingUndoManager { get }
+}
+
+extension FieldEditing {
+    func replayHistory(_ action: (FieldEditingUndoManager) -> Void) {
+        breakUndoCoalescing()
+        let previous = string
+        action(history)
+        if string != previous { didChangeText() }
+    }
+}
+
+/// Text field cell that owns a dedicated field editor and keeps its Undo history across editing sessions.
+@MainActor class FieldEditorCell<Editor: FieldEditing>: NSTextFieldCell {
+    let editor: Editor = {
+        let editor = Editor(frame: .zero)
         editor.isFieldEditor = true
         editor.isRichText = false
         editor.allowsUndo = true
@@ -132,41 +156,25 @@ import PassingByCore
         withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate anObject: Any?, start selStart: Int,
         length selLength: Int
     ) {
-        let previous = editor.history.resumingSession
-        editor.history.resumingSession = true
-        defer { editor.history.resumingSession = previous }
-        super.select(withFrame: rect, in: controlView, editor: textObj, delegate: anObject, start: selStart, length: selLength)
+        resumingHistory {
+            super.select(withFrame: rect, in: controlView, editor: textObj, delegate: anObject, start: selStart, length: selLength)
+        }
     }
     override func edit(withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate anObject: Any?, event: NSEvent?) {
+        resumingHistory { super.edit(withFrame: rect, in: controlView, editor: textObj, delegate: anObject, event: event) }
+    }
+    override func fieldEditor(for controlView: NSView) -> NSTextView? { editor }
+    private func resumingHistory(_ body: () -> Void) {
         let previous = editor.history.resumingSession
         editor.history.resumingSession = true
         defer { editor.history.resumingSession = previous }
-        super.edit(withFrame: rect, in: controlView, editor: textObj, delegate: anObject, event: event)
+        body()
     }
-    override func fieldEditor(for controlView: NSView) -> NSTextView? { editor }
 }
 
-/// AppKit normally clears field-editor history when starting a native editing session.
-final class FieldEditingUndoManager: UndoManager {
-    var resumingSession = false
-    override func removeAllActions() { if !resumingSession { super.removeAllActions() } }
-    override func removeAllActions(withTarget target: Any) { if !resumingSession { super.removeAllActions(withTarget: target) } }
-}
-
-@MainActor private final class SubstitutionFieldEditor: SubstitutionTextView {
+@MainActor private final class SubstitutionFieldEditor: SubstitutionTextView, FieldEditing {
     let history = FieldEditingUndoManager()
     override var undoManager: UndoManager? { history }
-
-    @objc func undo(_ sender: Any?) {
-        breakUndoCoalescing()
-        let previous = string
-        history.undo()
-        if string != previous { didChangeText() }
-    }
-    @objc func redo(_ sender: Any?) {
-        breakUndoCoalescing()
-        let previous = string
-        history.redo()
-        if string != previous { didChangeText() }
-    }
+    @objc func undo(_ sender: Any?) { replayHistory { $0.undo() } }
+    @objc func redo(_ sender: Any?) { replayHistory { $0.redo() } }
 }

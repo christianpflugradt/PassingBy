@@ -273,7 +273,7 @@ struct SettingsPicker<Value: Hashable>: NSViewRepresentable {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }
 
-@MainActor private final class SettingsEditingCell: NSTextFieldCell {
+@MainActor private final class SettingsEditingCell: FieldEditorCell<SettingsFieldEditor> {
     override init(textCell string: String) {
         super.init(textCell: string)
         isEditable = true
@@ -286,48 +286,14 @@ struct SettingsPicker<Value: Hashable>: NSViewRepresentable {
         isScrollable = true
     }
     required init(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-    let editor: SettingsFieldEditor = {
-        let editor = SettingsFieldEditor()
-        editor.isFieldEditor = true
-        editor.isRichText = false
-        editor.allowsUndo = true
-        editor.isAutomaticTextReplacementEnabled = false
-        return editor
-    }()
-    override func select(
-        withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate anObject: Any?, start selStart: Int,
-        length selLength: Int
-    ) {
-        let previous = editor.history.resumingSession
-        editor.history.resumingSession = true
-        defer { editor.history.resumingSession = previous }
-        super.select(withFrame: rect, in: controlView, editor: textObj, delegate: anObject, start: selStart, length: selLength)
-    }
-    override func edit(withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate anObject: Any?, event: NSEvent?) {
-        let previous = editor.history.resumingSession
-        editor.history.resumingSession = true
-        defer { editor.history.resumingSession = previous }
-        super.edit(withFrame: rect, in: controlView, editor: textObj, delegate: anObject, event: event)
-    }
-    override func fieldEditor(for controlView: NSView) -> NSTextView? { editor }
 }
 
-@MainActor private final class SettingsFieldEditor: NSTextView {
+@MainActor private final class SettingsFieldEditor: NSTextView, FieldEditing {
     let history = FieldEditingUndoManager()
     override var undoManager: UndoManager? { history }
     // Dedicated field editors must notify their control after replaying text-storage Undo actions.
-    @objc func undo(_ sender: Any?) {
-        breakUndoCoalescing()
-        let previous = string
-        history.undo()
-        if string != previous { didChangeText() }
-    }
-    @objc func redo(_ sender: Any?) {
-        breakUndoCoalescing()
-        let previous = string
-        history.redo()
-        if string != previous { didChangeText() }
-    }
+    @objc func undo(_ sender: Any?) { replayHistory { $0.undo() } }
+    @objc func redo(_ sender: Any?) { replayHistory { $0.redo() } }
 }
 
 struct SettingsTextField: NSViewRepresentable {

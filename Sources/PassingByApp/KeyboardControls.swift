@@ -562,25 +562,9 @@ struct ScreenKeyLoop: NSViewRepresentable {
                     && !views(in: scroll).contains {
                         $0 is SettingsSectionButton || $0.identifier?.rawValue.hasPrefix("sidebar-") == true
                     }
-            }), let document = scroll.documentView
+            })
         else { return false }
-        let clip = scroll.contentView
-        let maximum = max(0, document.bounds.height - clip.bounds.height)
-        let direction: CGFloat = document.isFlipped ? 1 : -1
-        var point = clip.bounds.origin
-        switch keyCode {
-        case 125: point.y += 40 * direction
-        case 126: point.y -= 40 * direction
-        case 121: point.y += clip.bounds.height * direction
-        case 116: point.y -= clip.bounds.height * direction
-        case 115: point.y = document.isFlipped ? 0 : maximum
-        case 119: point.y = document.isFlipped ? maximum : 0
-        default: return false
-        }
-        point.y = min(maximum, max(0, point.y))
-        clip.scroll(to: point)
-        scroll.reflectScrolledClipView(clip)
-        return true
+        return scrollByKey(keyCode, in: scroll)
     }
     func chooseCategory(labels: [PassingByCore.Label], selection: LabelContext, apply: (LabelContext) -> Void) {
         guard let window, window.attachedSheet == nil, let root = window.contentView else { return }
@@ -685,4 +669,26 @@ struct WorkspaceKeyboardBridge: NSViewRepresentable {
             }
         }
     }
+}
+
+/// Scrolls a scroll view with the standard navigation keys; returns false for any other key.
+@MainActor func scrollByKey(_ keyCode: UInt16, in scroll: NSScrollView, pageDownKeys: [UInt16] = [121]) -> Bool {
+    guard let document = scroll.documentView else { return false }
+    let clip = scroll.contentView
+    let maximum = max(0, document.bounds.height - clip.bounds.height)
+    let direction: CGFloat = document.isFlipped ? 1 : -1
+    var point = clip.bounds.origin
+    switch keyCode {
+    case 125: point.y += 40 * direction
+    case 126: point.y -= 40 * direction
+    case _ where pageDownKeys.contains(keyCode): point.y += clip.bounds.height * direction
+    case 116: point.y -= clip.bounds.height * direction
+    case 115: point.y = document.isFlipped ? 0 : maximum
+    case 119: point.y = document.isFlipped ? maximum : 0
+    default: return false
+    }
+    point.y = min(maximum, max(0, point.y))
+    clip.scroll(to: point)
+    scroll.reflectScrolledClipView(clip)
+    return true
 }

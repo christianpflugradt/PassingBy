@@ -161,24 +161,8 @@ struct ContextHelpDocument: Equatable {
             if !scrollKey(event) { super.keyDown(with: event) }
         }
         func scrollKey(_ event: NSEvent) -> Bool {
-            guard let scroll, let document = scroll.documentView else { return false }
-            let clip = scroll.contentView
-            let maximum = max(0, document.bounds.height - clip.bounds.height)
-            let direction: CGFloat = document.isFlipped ? 1 : -1
-            var point = clip.bounds.origin
-            switch event.keyCode {
-            case 125: point.y += 40 * direction
-            case 126: point.y -= 40 * direction
-            case 121, 49: point.y += clip.bounds.height * direction
-            case 116: point.y -= clip.bounds.height * direction
-            case 115: point.y = document.isFlipped ? 0 : maximum
-            case 119: point.y = document.isFlipped ? maximum : 0
-            default: return false
-            }
-            point.y = min(maximum, max(0, point.y))
-            clip.scroll(to: point)
-            scroll.reflectScrolledClipView(clip)
-            return true
+            guard let scroll else { return false }
+            return scrollByKey(event.keyCode, in: scroll, pageDownKeys: [121, 49])
         }
     }
 }

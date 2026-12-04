@@ -165,7 +165,17 @@ public struct SmartSubstitutionMatcher {
 /// Cached line-boundary Markdown state. Edits invalidate checkpoints at and after the edited line.
 /// A trigger scans only the uncached prefix; editing early fences may require rescanning a long prefix.
 public final class SubstitutionMarkdownContext {
-    private struct State { var fence: UInt16 = 0; var width = 0; var inlineWidth = 0; var quoteDepth = 0; var containerIndent = 0 }
+    private struct State {
+        var fence: UInt16 = 0; var width = 0; var inlineWidth = 0; var quoteDepth = 0; var containerIndent = 0
+        /// Consumes one backtick run or character and returns the next index.
+        mutating func advanceInline(in line: [UInt16], at i: Int) -> Int {
+            guard line[i] == 96 else { return i + 1 }
+            var run = 1
+            while i + run < line.count && line[i + run] == 96 { run += 1 }
+            if inlineWidth == 0 { inlineWidth = run } else if inlineWidth == run { inlineWidth = 0 }
+            return i + run
+        }
+    }
     private var checkpoints: [(offset: Int, state: State)] = [(0, State())]
     public init() {}
     public func invalidate(from offset: Int) {
@@ -231,14 +241,7 @@ public final class SubstitutionMarkdownContext {
                 var protected = state.inlineWidth > 0 && range.location == offset
                 while i < limit {
                     if line[i] == 92 { i += 2; continue }
-                    if line[i] == 96 {
-                        var run = 1
-                        while i + run < line.count && line[i + run] == 96 { run += 1 }
-                        if state.inlineWidth == 0 { state.inlineWidth = run } else if state.inlineWidth == run { state.inlineWidth = 0 }
-                        i += run
-                    } else {
-                        i += 1
-                    }
+                    i = state.advanceInline(in: line, at: i)
                     if offset + i >= range.location && state.inlineWidth > 0 { protected = true }
                 }
                 return !protected && state.inlineWidth == 0
@@ -247,14 +250,7 @@ public final class SubstitutionMarkdownContext {
                 var i = 0
                 while i < line.count {
                     if line[i] == 92 { i += 2; continue }
-                    if line[i] == 96 {
-                        var run = 1
-                        while i + run < line.count && line[i + run] == 96 { run += 1 }
-                        if state.inlineWidth == 0 { state.inlineWidth = run } else if state.inlineWidth == run { state.inlineWidth = 0 }
-                        i += run
-                    } else {
-                        i += 1
-                    }
+                    i = state.advanceInline(in: line, at: i)
                 }
             }
             offset += line.count

@@ -1480,10 +1480,7 @@ private struct TasksView: View {
                 }
             }
         }
-        .frame(maxWidth: 850, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.horizontal, 34).padding(.top, 28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .environment(\.font, .system(size: 13 * scale))
+        .workspaceListColumn(scale: scale)
         .background(
             ScreenKeyLoop(
                 scope: "todos", itemIDs: state.tasks.map(\.id), descriptionPresence: state.tasks.map { !$0.taskDescription.isEmpty },
@@ -1656,10 +1653,7 @@ private struct AppointmentsView: View {
                 }
             }
         }
-        .frame(maxWidth: 850, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.horizontal, 34).padding(.top, 28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .environment(\.font, .system(size: 13 * scale))
+        .workspaceListColumn(scale: scale)
         .background(
             ScreenKeyLoop(
                 scope: "appointments", controlIDs: controlIDs, requestedFocusID: focus.requestedID, focusRequest: focus.request,
@@ -2331,5 +2325,15 @@ final class NoteEditorTextView: SubstitutionTextView {
             let end = max(start, selectedEnd + totalChange)
             setSelectedRange(NSRange(location: start, length: end - start))
         }
+    }
+}
+
+extension View {
+    /// Top-leading, width-limited column shared by the list screens.
+    fileprivate func workspaceListColumn(scale: CGFloat) -> some View {
+        frame(maxWidth: 850, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.horizontal, 34).padding(.top, 28)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .environment(\.font, .system(size: 13 * scale))
     }
 }
