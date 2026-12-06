@@ -21,7 +21,7 @@ jobs:
         with:
           install_args: python aqua:boyter/scc
           experimental: true
-          version: 2026.11.14
+          version: 2026.11.15
       - name: Run tests with coverage instrumentation
         run: |
           set -euo pipefail
