@@ -4,7 +4,7 @@ context: >-
   The workspace replaces ad hoc notes, lists and reminder-like calendar entries. Pre-adoption Product.md sections 2–4
   explain that maintenance effort competes with capture.
 decision: >-
-  Use Notes, open or completed To-dos, date-only Appointments and one optional Category per item. Share
+  Use Notes, open or completed To-dos, date-only Appointments and one Category per item. Share
   one Category filter. Put scheduled generation in Settings and keep advanced workflow tools out of
   scope.
 rationale: >-

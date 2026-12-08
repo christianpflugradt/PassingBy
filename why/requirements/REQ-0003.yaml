@@ -2,7 +2,7 @@ id: REQ-0003
 name: Shared Category context
 description: >-
   One Category filter must control the visibility of Notes, To-dos and Appointments throughout the
-  workspace and survive restart. All includes Uncategorized. An explicit Category shows only its items.
+  workspace and survive restart. All includes every Category. An explicit Category shows only its items.
   Creation that would otherwise hide the new item must switch to All when the item is committed.
 rationale: A single visible context makes it predictable where an item will appear.
 area: categories

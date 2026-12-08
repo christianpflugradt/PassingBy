@@ -448,7 +448,7 @@ enum Destination: Hashable {
         flush()
         editingAppointmentID = nil
     }
-    func importAppointments(_ parsed: AppointmentTSVImport, categoryID: UUID?) throws {
+    func importAppointments(_ parsed: AppointmentTSVImport, categoryID: UUID) throws {
         guard !isLocked else { throw AppointmentImportError.locked }
         try store.importAppointments(parsed, categoryID: categoryID)
         workspace = store.workspace
@@ -1255,17 +1255,6 @@ private struct LabelFilter: View {
     }
 }
 
-private struct ItemLabelPicker: View {
-    let labels: [PassingByCore.Label]
-    @Binding var id: UUID?
-    var body: some View {
-        Picker("Category", selection: $id) {
-            Text("Uncategorized").tag(UUID?.none)
-            ForEach(labels) { label in Text(label.name).tag(Optional(label.id)) }
-        }
-    }
-}
-
 private struct PageHeader<Trailing: View>: View {
     let title: String
     let scale: CGFloat
@@ -1627,7 +1616,7 @@ private struct AppointmentsView: View {
                             ForEach(groups) { group in
                                 HStack(spacing: 10) {
                                     categoryDot(UUID(uuidString: group.id), state.workspace.labels)
-                                    Text(group.id == "unlabelled" ? "Uncategorized" : group.name)
+                                    Text(group.name)
                                 }
                                 .font(.system(size: 22 * scale, weight: .semibold))
                                 .padding(.top, 24).padding(.bottom, 10)

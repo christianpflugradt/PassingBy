@@ -10,7 +10,8 @@ func testRecentlyDeletedRoundTripAndRestoration() throws {
     let otherNote = Note(title: "Other")
     let task = Task(title: "Done", taskDescription: "Details", labelID: category.id, completedAt: now)
     let appointment = DateItem(title: "Meeting", date: now, itemDescription: "18:00", labelID: category.id)
-    var workspace = Workspace(labels: [category], notes: [note, otherNote], tasks: [task], dates: [appointment])
+    let remaining = Label(name: "Home")
+    var workspace = Workspace(labels: [category, remaining], notes: [note, otherNote], tasks: [task], dates: [appointment])
     workspace.settings.labelContext = .label(category.id)
     workspace.deleteNote(note.id, at: now)
     workspace.deleteTask(task.id, at: now)
@@ -43,11 +44,12 @@ func testRecentlyDeletedRoundTripAndRestoration() throws {
     workspace.deleteNote(note.id, at: now)
     workspace.deleteTask(task.id, at: now)
     workspace.deleteAppointment(appointment.id, at: now)
-    workspace.deleteLabel(category.id)
+    workspace.deleteLabel(category.id, movingItemsTo: remaining.id)
     for item in workspace.recentlyDeleted { workspace.restoreDeletedItem(item.id, at: now) }
     expect(
-        workspace.notes[0].labelID == nil && workspace.tasks[0].labelID == nil && workspace.dates[0].labelID == nil,
-        "missing Categories restore as Uncategorized for every item type")
+        workspace.notes[0].labelID == remaining.id && workspace.tasks[0].labelID == remaining.id
+            && workspace.dates[0].labelID == remaining.id,
+        "missing Categories restore into the first Category for every item type")
 }
 
 // @verifies REQ-0006, REQ-0020, REQ-0021, REQ-0024

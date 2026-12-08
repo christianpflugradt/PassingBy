@@ -6,19 +6,26 @@ func expect(_ condition: @autoclosure () -> Bool, _ message: String) {
     if !condition() { fputs("FAIL: \(message)\n", stderr); exit(1) }
 }
 
+func isInitial(_ workspace: Workspace) -> Bool {
+    workspace.labels.map(\.name) == ["General"] && workspace.notes.isEmpty && workspace.tasks.isEmpty && workspace.dates.isEmpty
+}
+
 // @verifies REQ-0004
-func testDeletingLabelUnlabelsEveryItemAndResetsFilter() {
+func testDeletingLabelMovesEveryItemAndResetsFilter() {
     let label = Label(name: "Private")
+    let target = Label(name: "General")
     let note = Note(title: "N", labelID: label.id)
     let task = Task(title: "T", labelID: label.id)
     let item = DateItem(title: "D", date: Date(), labelID: label.id)
     var workspace = Workspace(
-        labels: [label], notes: [note], tasks: [task], dates: [item], settings: AppSettings(labelContext: .label(label.id)))
-    workspace.deleteLabel(label.id)
-    expect(workspace.labels.isEmpty, "label is deleted")
+        labels: [label, target], notes: [note], tasks: [task], dates: [item], settings: AppSettings(labelContext: .label(label.id)))
+    expect(!workspace.deleteLabel(label.id, movingItemsTo: label.id), "a Category cannot move its items to itself")
+    workspace.deleteLabel(label.id, movingItemsTo: target.id)
+    expect(workspace.labels == [target], "label is deleted")
     expect(
-        workspace.notes[0].labelID == nil && workspace.tasks[0].labelID == nil && workspace.dates[0].labelID == nil,
-        "items become unlabelled")
+        workspace.notes[0].labelID == target.id && workspace.tasks[0].labelID == target.id && workspace.dates[0].labelID == target.id,
+        "items move to the chosen Category")
+    expect(!workspace.deleteLabel(target.id, movingItemsTo: target.id) && workspace.labels == [target], "the last Category stays")
     expect(workspace.settings.labelContext == .all, "deleted filter resets")
 }
 
@@ -56,14 +63,15 @@ func testRetentionRemovesOnlyExpiredCompletedAndPassedItems() {
 // @verifies REQ-0003
 func testGlobalContextMatchesAllAndOneLabel() {
     let label = Label(name: "Work")
-    let workspace = Workspace(labels: [label])
+    let other = Label(name: "Private")
+    let workspace = Workspace(labels: [label, other])
     expect(
-        workspace.matches(nil, context: .all) && workspace.matches(label.id, context: .all),
-        "All includes categorized and uncategorized items")
+        workspace.matches(other.id, context: .all) && workspace.matches(label.id, context: .all),
+        "All includes every Category")
     expect(
-        !workspace.matches(nil, context: .label(label.id)) && workspace.matches(label.id, context: .label(label.id)),
-        "a category excludes uncategorized items")
-    expect(workspace.matches(label.id, context: .unlabelled), "legacy uncategorized filter no longer hides categorized items")
+        !workspace.matches(other.id, context: .label(label.id)) && workspace.matches(label.id, context: .label(label.id)),
+        "a category excludes other Categories")
+    expect(workspace.matches(label.id, context: .unlabelled), "legacy filter no longer hides categorized items")
 }
 
 func testPersistenceRoundTrip() throws {
@@ -141,7 +149,7 @@ func testWorkspaceDirectoryMigration() throws {
 
     let empty = try WorkspacePersistence.standard(applicationSupportDirectory: root)
     let initialWorkspace = try empty.load()
-    expect(empty.url == current && initialWorkspace == Workspace(), "no legacy data uses canonical path")
+    expect(empty.url == current && isInitial(initialWorkspace), "no legacy data uses canonical path")
     expect(!files.fileExists(atPath: canonical.path), "path lookup does not create an empty destination")
 
     try WorkspacePersistence(url: old).save(oldWorkspace)
@@ -285,7 +293,7 @@ func testMissingFileIsOnlyEmptyWorkspaceCase() throws {
     defer { try? FileManager.default.removeItem(at: directory) }
     let persistence = WorkspacePersistence(url: url)
     let empty = try persistence.load()
-    expect(empty == Workspace(), "missing file starts empty")
+    expect(isInitial(empty), "missing file starts with the General Category")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     try Data("{broken".utf8).write(to: url)
     do {
@@ -454,10 +462,8 @@ func testTSVImportAndAtomicPersistence() throws {
         store.workspace.dates.map(\.itemDescription) == ["18 km easy", "", ""], "imported descriptions remain available on Appointments")
     let afterImport = try persistence.load()
     expect(afterImport.dates == store.workspace.dates, "import survives persistence round trip")
-    try store.importAppointments(parsed, categoryID: nil)
-    expect(
-        store.workspace.dates.count == 6 && store.workspace.dates.suffix(3).allSatisfy { $0.labelID == nil },
-        "Uncategorized import appends without merging")
+    try store.importAppointments(parsed, categoryID: category.id)
+    expect(store.workspace.dates.count == 6, "a repeated import appends without merging")
     let beforeFailure = store.workspace
     let backup = persistence.url.appendingPathExtension("backup")
     try FileManager.default.removeItem(at: backup)
@@ -636,10 +642,11 @@ func testDefaultCategoryAndScheduleAtCreation() {
     }
     let personal = Label(name: "Personal")
     let work = Label(name: "Work")
-    var workspace = Workspace(labels: [personal, work])
+    let spare = Label(name: "Spare")
+    var workspace = Workspace(labels: [personal, work, spare])
     expect(
-        workspace.settings.resolvedDefaultLabelID(at: date(28, 10), calendar: calendar, validLabels: workspace.labels) == nil,
-        "Uncategorized is initial default")
+        workspace.settings.resolvedDefaultLabelID(at: date(28, 10), calendar: calendar, validLabels: workspace.labels) == personal.id,
+        "first Category is initial default")
     workspace.settings.defaultLabelID = personal.id
     workspace.settings.scheduledDefaultEnabled = true
     workspace.settings.scheduledLabelID = work.id
@@ -661,8 +668,8 @@ func testDefaultCategoryAndScheduleAtCreation() {
         "Sunday uses fallback")
     workspace.settings.scheduledLabelID = nil
     expect(
-        workspace.settings.resolvedDefaultLabelID(at: date(29, 10), calendar: calendar, validLabels: workspace.labels) == nil,
-        "Uncategorized can be an explicit scheduled choice")
+        workspace.settings.resolvedDefaultLabelID(at: date(29, 10), calendar: calendar, validLabels: workspace.labels) == personal.id,
+        "a schedule without Category uses the fallback")
     workspace.settings.scheduledLabelID = work.id
     let task = workspace.createTask(at: date(29, 10), calendar: calendar)
     let note = workspace.createNote(at: date(29, 10), calendar: calendar)
@@ -685,12 +692,12 @@ func testDefaultCategoryAndScheduleAtCreation() {
         workspace.settings.resolvedDefaultLabelID(at: date(29, 23), calendar: calendar, validLabels: workspace.labels) == personal.id,
         "overnight schedule is inactive")
     workspace.settings.tsvImportLabelID = personal.id
-    workspace.deleteLabel(personal.id)
+    workspace.deleteLabel(personal.id, movingItemsTo: work.id)
     expect(workspace.settings.tsvImportLabelID == nil, "deleting TSV import Category clears its default")
     expect(
-        workspace.settings.defaultLabelID == nil && workspace.dates[0].labelID == nil,
-        "deleting fallback clears reference and uncategorizes item")
-    workspace.deleteLabel(work.id)
+        workspace.settings.defaultLabelID == nil && workspace.dates[0].labelID == work.id,
+        "deleting fallback clears reference and moves item")
+    workspace.deleteLabel(work.id, movingItemsTo: spare.id)
     expect(
         workspace.settings.scheduledLabelID == nil && !workspace.settings.scheduledCategoryConfigured
             && !workspace.settings.scheduledDefaultEnabled, "deleting scheduled Category disables override")
@@ -905,9 +912,10 @@ func testCreationDraftsOnlyPersistWhenAccepted() throws {
     defer { try? FileManager.default.removeItem(at: directory) }
     let persistence = WorkspacePersistence(url: directory.appendingPathComponent("workspace.json"))
     let category = Label(name: "Work")
+    let remaining = Label(name: "Remaining")
     let existingTask = Task(title: "Existing")
     let existingAppointment = DateItem(title: "Existing", date: Date())
-    var workspace = Workspace(labels: [category], tasks: [existingTask], dates: [existingAppointment])
+    var workspace = Workspace(labels: [category, remaining], tasks: [existingTask], dates: [existingAppointment])
     workspace.settings.defaultLabelID = category.id
     workspace.settings.labelContext = .label(category.id)
     let before = workspace
@@ -937,14 +945,15 @@ func testCreationDraftsOnlyPersistWhenAccepted() throws {
     var blankAppointment = workspace.makeAppointmentDraft()
     blankTask.title = "  \n"
     blankAppointment.title = "\t"
-    workspace.deleteLabel(category.id)
+    workspace.deleteLabel(category.id, movingItemsTo: remaining.id)
     workspace.addTaskDraft(blankTask)
     workspace.addAppointmentDraft(blankAppointment)
     expect(
         workspace.tasks.last?.title == "New To-do" && workspace.dates.last?.title == "New Appointment",
         "accepted empty titles get valid defaults")
     expect(
-        workspace.tasks.last?.labelID == nil && workspace.dates.last?.labelID == nil, "accepting drafts cannot retain a removed Category")
+        workspace.tasks.last?.labelID == remaining.id && workspace.dates.last?.labelID == remaining.id,
+        "accepting drafts cannot retain a removed Category")
 }
 
 // @verifies REQ-0015
@@ -1003,7 +1012,7 @@ let suites: [(name: String, tests: [TestCase])] = [
         [
             ("testRecentlyDeletedExpiryAndRetention", testRecentlyDeletedExpiryAndRetention),
             ("testTodoCompletionConfirmationPolicy", testTodoCompletionConfirmationPolicy),
-            ("testDeletingLabelUnlabelsEveryItemAndResetsFilter", testDeletingLabelUnlabelsEveryItemAndResetsFilter),
+            ("testDeletingLabelMovesEveryItemAndResetsFilter", testDeletingLabelMovesEveryItemAndResetsFilter),
             ("testRetentionNeverDeletesOpenTasksOrFutureDates", testRetentionNeverDeletesOpenTasksOrFutureDates),
             ("testRetentionRemovesOnlyExpiredCompletedAndPassedItems", testRetentionRemovesOnlyExpiredCompletedAndPassedItems),
             ("testGlobalContextMatchesAllAndOneLabel", testGlobalContextMatchesAllAndOneLabel),

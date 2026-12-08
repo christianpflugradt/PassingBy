@@ -276,7 +276,7 @@ public struct AppSettings: Codable, Hashable {
     }
 
     public func resolvedDefaultLabelID(at date: Date = Date(), calendar: Calendar = .current, validLabels: [Label]) -> UUID? {
-        let fallback = validLabels.contains { $0.id == defaultLabelID } ? defaultLabelID : nil
+        let fallback = validLabels.contains { $0.id == defaultLabelID } ? defaultLabelID : validLabels.first?.id
         guard scheduledDefaultEnabled, scheduledCategoryConfigured,
             scheduledStartMinute >= 0, scheduledEndMinute <= 24 * 60,
             scheduledStartMinute < scheduledEndMinute,
@@ -285,7 +285,7 @@ public struct AppSettings: Codable, Hashable {
         let components = calendar.dateComponents([.hour, .minute], from: date)
         let minute = (components.hour ?? 0) * 60 + (components.minute ?? 0)
         guard scheduledStartMinute <= minute && minute < scheduledEndMinute else { return fallback }
-        if let scheduledLabelID, !validLabels.contains(where: { $0.id == scheduledLabelID }) { return fallback }
+        guard let scheduledLabelID, validLabels.contains(where: { $0.id == scheduledLabelID }) else { return fallback }
         return scheduledLabelID
     }
 }
@@ -339,6 +339,8 @@ public struct Workspace: Codable, Equatable {
         }
     }
 
+    public static func initial() -> Workspace { Workspace(labels: [Label(name: "General")]) }
+
     public mutating func moveNote(from source: Int, to destination: Int) {
         guard notes.indices.contains(source), (0..<notes.count).contains(destination), source != destination else { return }
         let note = notes.remove(at: source)
@@ -348,18 +350,25 @@ public struct Workspace: Codable, Equatable {
     public var visibleNotes: [Note] { notes.filter { matches($0.labelID) } }
     public var shortcutNotes: [Note] { Array(visibleNotes.prefix(6)) }
 
-    public mutating func deleteLabel(_ id: UUID) {
+    public func resolvedLabelID(_ id: UUID?) -> UUID? {
+        labels.contains { $0.id == id } ? id : labels.first?.id
+    }
+
+    /// Moves the items of the deleted Category to `target`. The last Category cannot be deleted.
+    @discardableResult public mutating func deleteLabel(_ id: UUID, movingItemsTo target: UUID) -> Bool {
+        guard id != target, labels.contains(where: { $0.id == id }), labels.contains(where: { $0.id == target }) else { return false }
         labels.removeAll { $0.id == id }
-        notes.indices.forEach { if notes[$0].labelID == id { notes[$0].labelID = nil } }
-        tasks.indices.forEach { if tasks[$0].labelID == id { tasks[$0].labelID = nil } }
-        scheduledTodos.indices.forEach { if scheduledTodos[$0].categoryID == id { scheduledTodos[$0].categoryID = nil } }
-        dates.indices.forEach { if dates[$0].labelID == id { dates[$0].labelID = nil } }
+        notes.indices.forEach { if notes[$0].labelID == id { notes[$0].labelID = target } }
+        tasks.indices.forEach { if tasks[$0].labelID == id { tasks[$0].labelID = target } }
+        scheduledTodos.indices.forEach { if scheduledTodos[$0].categoryID == id { scheduledTodos[$0].categoryID = target } }
+        dates.indices.forEach { if dates[$0].labelID == id { dates[$0].labelID = target } }
         if settings.labelContext == .label(id) { settings.labelContext = .all }
         if settings.defaultLabelID == id { settings.defaultLabelID = nil }
         if settings.tsvImportLabelID == id { settings.tsvImportLabelID = nil }
         if settings.scheduledLabelID == id {
             settings.scheduledLabelID = nil; settings.scheduledCategoryConfigured = false; settings.scheduledDefaultEnabled = false
         }
+        return true
     }
 
     public mutating func createNote(at now: Date = Date(), calendar: Calendar = .current) -> Note {
@@ -378,7 +387,7 @@ public struct Workspace: Codable, Equatable {
         guard !tasks.contains(where: { $0.id == draft.id }) else { return }
         var task = draft
         if task.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { task.title = "New To-do" }
-        if !labels.contains(where: { $0.id == task.labelID }) { task.labelID = nil }
+        task.labelID = resolvedLabelID(task.labelID)
         tasks.append(task)
     }
 
@@ -402,8 +411,7 @@ public struct Workspace: Codable, Equatable {
             scheduledTodos[index].nextOccurrence = occurrence
             guard scheduledTodos[index].lastGeneratedOccurrence != latestDue else { continue }
             let schedule = scheduledTodos[index]
-            let categoryID = labels.contains { $0.id == schedule.categoryID } ? schedule.categoryID : nil
-            tasks.append(Task(title: schedule.title, labelID: categoryID, createdAt: now))
+            tasks.append(Task(title: schedule.title, labelID: resolvedLabelID(schedule.categoryID), createdAt: now))
             scheduledTodos[index].lastGeneratedOccurrence = latestDue
             created += 1
         }
@@ -420,7 +428,7 @@ public struct Workspace: Codable, Equatable {
         guard !dates.contains(where: { $0.id == draft.id }) else { return }
         var appointment = draft
         if appointment.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { appointment.title = "New Appointment" }
-        if !labels.contains(where: { $0.id == appointment.labelID }) { appointment.labelID = nil }
+        appointment.labelID = resolvedLabelID(appointment.labelID)
         dates.append(appointment)
     }
 
@@ -486,7 +494,7 @@ public struct Workspace: Codable, Equatable {
         let limit = max(1, settings.maximumUpcomingDatesPerLabel)
         return Set(matching.map(\.labelID)).map { labelID in
             let key = labelID?.uuidString ?? "unlabelled"
-            let name = labels.first(where: { $0.id == labelID })?.name ?? "Uncategorized"
+            let name = labels.first(where: { $0.id == labelID })?.name ?? ""
             let group = matching.filter { $0.labelID == labelID }
             let passed = group.filter { isPassed($0, calendar: calendar, now: now) }
             let upcoming = group.filter { !isPassed($0, calendar: calendar, now: now) }

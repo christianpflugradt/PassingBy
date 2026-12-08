@@ -37,7 +37,8 @@ extension DeletedItem {
             categoryID = appointment.labelID
             status = appointment.date.formatted(date: .abbreviated, time: .omitted)
         }
-        let category = workspace.labels.first { $0.id == categoryID }?.name ?? "Uncategorized"
+        let resolvedID = workspace.resolvedLabelID(categoryID)
+        let category = workspace.labels.first { $0.id == resolvedID }?.name ?? ""
         return status + " · " + category
     }
 }

@@ -19,13 +19,17 @@ private struct ImportPreview: Identifiable {
 }
 
 struct SettingsView: View {
-    private enum ScheduledChoice: Hashable { case unconfigured, uncategorized, label(UUID) }
+    private enum ScheduledChoice: Hashable { case unconfigured, label(UUID) }
+    @State private var moveTarget: UUID?
     @ObservedObject var state: WorkspaceState
     private var scale: CGFloat { CGFloat(state.workspace.settings.screenZoom["settings"] ?? 100) / 100 }
     @StateObject private var importFlow = AppointmentImportFlow()
     private let weekdays: [(Int, String)] = [(2, "Mon"), (3, "Tue"), (4, "Wed"), (5, "Thu"), (6, "Fri"), (7, "Sat"), (1, "Sun")]
     private var settings: AppSettings { state.workspace.settings }
-    private var fallbackName: String { state.workspace.labels.first { $0.id == settings.defaultLabelID }?.name ?? "Uncategorized" }
+    private var fallbackName: String {
+        let id = state.workspace.resolvedLabelID(settings.defaultLabelID)
+        return state.workspace.labels.first { $0.id == id }?.name ?? ""
+    }
     private var validSchedule: Bool {
         settings.scheduledCategoryConfigured && settings.scheduledStartMinute < settings.scheduledEndMinute
             && !settings.scheduledWeekdays.isEmpty
@@ -34,13 +38,12 @@ struct SettingsView: View {
         Binding(
             get: {
                 guard settings.scheduledCategoryConfigured else { return .unconfigured }
-                return settings.scheduledLabelID.map(ScheduledChoice.label) ?? .uncategorized
+                return settings.scheduledLabelID.map(ScheduledChoice.label) ?? .unconfigured
             },
             set: { choice in
                 state.change { workspace in
                     switch choice {
                     case .unconfigured: workspace.settings.scheduledCategoryConfigured = false; workspace.settings.scheduledLabelID = nil
-                    case .uncategorized: workspace.settings.scheduledCategoryConfigured = true; workspace.settings.scheduledLabelID = nil
                     case .label(let id): workspace.settings.scheduledCategoryConfigured = true; workspace.settings.scheduledLabelID = id
                     }
                 }
@@ -204,11 +207,24 @@ struct SettingsView: View {
                                         }
                                     }), choices: LabelColor.allCases.map { ($0, $0.rawValue.capitalized) })
                         }
-                        SettingsButton(title: "Delete Category", id: "settings-140-delete") {
-                            state.change { $0.deleteLabel(label.id) }
+                        let targets = state.workspace.labels.filter { $0.id != label.id }
+                        let target = targets.first { $0.id == moveTarget } ?? targets.first
+                        if !targets.isEmpty {
+                            HStack(spacing: 10) {
+                                Text("Move items to")
+                                SettingsPicker(
+                                    title: "Move items to", id: "settings-135-move",
+                                    value: Binding(get: { target?.id }, set: { moveTarget = $0 }),
+                                    choices: targets.map { (Optional($0.id), $0.name) })
+                            }
+                        }
+                        SettingsButton(title: "Delete Category", id: "settings-140-delete", enabled: target != nil) {
+                            guard let target else { return }
+                            state.change { $0.deleteLabel(label.id, movingItemsTo: target.id) }
                             state.labelID = nil
                             focus.focus("settings-100-list")
                         }
+                        if targets.isEmpty { explanation("The last Category cannot be deleted.") }
                     } else {
                         explanation("Select a Category to edit it.")
                     }
@@ -253,8 +269,7 @@ struct SettingsView: View {
                     row("Category") {
                         SettingsPicker(
                             title: "Scheduled default Category", id: "settings-200-category", value: scheduledChoice,
-                            choices: [(.unconfigured, "Choose Category…"), (.uncategorized, "Uncategorized")]
-                                + state.workspace.labels.map { (.label($0.id), $0.name) })
+                            choices: [(.unconfigured, "Choose Category…")] + state.workspace.labels.map { (.label($0.id), $0.name) })
                     }
                     explanation(
                         validSchedule
@@ -401,8 +416,11 @@ struct SettingsView: View {
     private func categoryPicker(_ title: String, id: String, keyPath: WritableKeyPath<AppSettings, UUID?>) -> some View {
         row(title) {
             SettingsPicker(
-                title: title, id: id, value: setting(keyPath),
-                choices: [(UUID?.none, "Uncategorized")] + state.workspace.labels.map { (Optional($0.id), $0.name) })
+                title: title, id: id,
+                value: Binding(
+                    get: { state.workspace.resolvedLabelID(settings[keyPath: keyPath]) },
+                    set: { value in state.change { $0.settings[keyPath: keyPath] = value } }),
+                choices: state.workspace.labels.map { (Optional($0.id), $0.name) })
         }
     }
     private func scheduleTime(_ keyPath: WritableKeyPath<AppSettings, Int>) -> Binding<Date> {
@@ -419,7 +437,7 @@ struct SettingsView: View {
 }
 
 private enum ScheduledTodoKind: String, CaseIterable { case weekly = "Weekly", monthly = "Monthly" }
-private enum ScheduledTodoCategoryChoice: Hashable { case unselected, uncategorized, category(UUID) }
+private enum ScheduledTodoCategoryChoice: Hashable { case unselected, category(UUID) }
 
 @MainActor private final class ScheduledTodoDraft: ObservableObject {
     @Published var showingForm = false
@@ -475,8 +493,7 @@ private struct ScheduledTodoSettings: View {
                     SettingsTextField(title: "To-do title", id: "settings-360-title", text: $draft.title)
                     formPicker(
                         "Category", id: "settings-361-category", value: $draft.category,
-                        choices: [(.unselected, "Choose Category…"), (.uncategorized, "Uncategorized")]
-                            + state.workspace.labels.map { (.category($0.id), $0.name) })
+                        choices: [(.unselected, "Choose Category…")] + state.workspace.labels.map { (.category($0.id), $0.name) })
                     formPicker(
                         "Schedule", id: "settings-362-kind", value: $draft.kind,
                         choices: ScheduledTodoKind.allCases.map { ($0, $0.rawValue) })
@@ -532,7 +549,7 @@ private struct ScheduledTodoSettings: View {
     private func scheduleInfo(_ schedule: ScheduledTodo) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(schedule.title).font(.headline)
-            Text("Category: \(state.workspace.labels.first { $0.id == schedule.categoryID }?.name ?? "Uncategorized")")
+            Text("Category: \(state.workspace.labels.first { $0.id == schedule.categoryID }?.name ?? "")")
             switch schedule.recurrence {
             case .weekly(let interval, let weekday):
                 Text("Type: Weekly")
@@ -554,12 +571,7 @@ private struct ScheduledTodoSettings: View {
         case .weekly: recurrence = .weekly(interval: draft.interval, weekday: draft.weekday!)
         case .monthly: recurrence = .monthly(draft.monthOccurrence!)
         }
-        let categoryID: UUID?
-        switch draft.category {
-        case .category(let id): categoryID = id
-        case .uncategorized: categoryID = nil
-        case .unselected: return
-        }
+        guard case .category(let categoryID) = draft.category else { return }
         let schedule = ScheduledTodo(
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines), categoryID: categoryID, recurrence: recurrence)
         state.change { $0.scheduledTodos.append(schedule) }
@@ -620,7 +632,7 @@ private struct AppointmentImportPreviewView: View {
                 Text("Category")
                 SettingsPicker(
                     title: "Import Category", id: "settings-010-import-category", value: $importFlow.categoryID,
-                    choices: [(UUID?.none, "Uncategorized")] + state.workspace.labels.map { (Optional($0.id), $0.name) })
+                    choices: state.workspace.labels.map { (Optional($0.id), $0.name) })
             }
             Text("\(parsed.rows.count) valid Appointments · \(parsed.issues.count) invalid rows")
                 .foregroundStyle(parsed.issues.isEmpty ? Color.secondary : Color.red)
@@ -649,7 +661,8 @@ private struct AppointmentImportPreviewView: View {
                     title: "Import", id: "settings-030-import-confirm", enabled: parsed.canImport && !state.isLocked, isDefault: true
                 ) {
                     do {
-                        try state.importAppointments(parsed, categoryID: importFlow.categoryID)
+                        guard let categoryID = importFlow.categoryID else { return }
+                        try state.importAppointments(parsed, categoryID: categoryID)
                         dismiss()
                     } catch { importFlow.importError = error.localizedDescription }
                 }
@@ -660,7 +673,7 @@ private struct AppointmentImportPreviewView: View {
         .frame(width: 520)
         .background(SettingsKeyLoop(request: focus.request, requestedID: focus.requestedID))
         .onAppear {
-            importFlow.categoryID = state.workspace.settings.tsvImportLabelID
+            importFlow.categoryID = state.workspace.resolvedLabelID(state.workspace.settings.tsvImportLabelID)
             focus.focus("settings-010-import-category")
         }
         .onExitCommand { dismiss() }

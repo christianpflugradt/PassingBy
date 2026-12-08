@@ -53,7 +53,8 @@ func testScheduledTodoDatesAndCompatibility() throws {
     let category = Label(name: "Work")
     let schedule = ScheduledTodo(
         title: "Review", categoryID: category.id, recurrence: biweekly, startingOn: day(2026, 10, 3), calendar: calendar)
-    var workspace = Workspace(labels: [category], scheduledTodos: [schedule])
+    let remaining = Label(name: "Remaining")
+    var workspace = Workspace(labels: [category, remaining], scheduledTodos: [schedule])
     let persisted = try JSONEncoder().encode(workspace)
     let reloaded = try JSONDecoder().decode(Workspace.self, from: persisted)
     expect(reloaded == workspace, "schedule and selected Category round trip")
@@ -62,8 +63,8 @@ func testScheduledTodoDatesAndCompatibility() throws {
     let oldData = try JSONSerialization.data(withJSONObject: legacy)
     let loadedLegacy = try JSONDecoder().decode(Workspace.self, from: oldData)
     expect(loadedLegacy.scheduledTodos.isEmpty, "older workspace without schedule data loads")
-    workspace.deleteLabel(category.id)
-    expect(workspace.scheduledTodos[0].categoryID == nil, "deleting a selected Category makes the schedule Uncategorized")
+    workspace.deleteLabel(category.id, movingItemsTo: remaining.id)
+    expect(workspace.scheduledTodos[0].categoryID == remaining.id, "deleting a selected Category moves the schedule")
 }
 
 // @verifies REQ-0016
@@ -123,7 +124,7 @@ func testScheduledTodoGenerationAndAtomicPersistence() throws {
     expect(
         weeklyWorkspace.evaluateScheduledTodos(at: day(2030, 10, 3), calendar: calendar) == 1 && weeklyWorkspace.tasks.count == 2,
         "several missed weekly dates create one To-do even with an open item of the same title")
-    expect(weeklyWorkspace.tasks[1].labelID == nil, "explicit Uncategorized schedule does not use Default Category")
+    expect(weeklyWorkspace.tasks[1].labelID == fallback.id, "a schedule without Category generates into the first Category")
     expect(weeklyWorkspace.scheduledTodos[0].lastGeneratedOccurrence == day(2030, 9, 30), "weekly catch-up uses latest due Monday")
     expect(weeklyWorkspace.scheduledTodos[0].nextOccurrence == day(2030, 10, 7), "weekly catch-up advances to first future Monday")
     expect(weeklyWorkspace.evaluateScheduledTodos(at: day(2030, 10, 3), calendar: calendar) == 0, "weekly catch-up is idempotent")

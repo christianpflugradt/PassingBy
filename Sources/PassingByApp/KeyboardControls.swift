@@ -212,21 +212,21 @@ struct KeyboardNoteCategory: NSViewRepresentable {
     }
     func updateNSView(_ picker: NSPopUpButton, context: Context) {
         context.coordinator.parent = self
-        let titles = ["Uncategorized"] + labels.map(\.name)
+        let titles = labels.map(\.name)
         if context.coordinator.titles != titles {
             picker.removeAllItems()
             picker.addItems(withTitles: titles)
             context.coordinator.titles = titles
         }
-        picker.selectItem(at: labels.firstIndex { $0.id == categoryID }.map { $0 + 1 } ?? 0)
+        picker.selectItem(at: labels.firstIndex { $0.id == categoryID } ?? -1)
     }
     @MainActor final class Coordinator: NSObject {
         var parent: KeyboardNoteCategory
         var titles: [String] = []
         init(_ parent: KeyboardNoteCategory) { self.parent = parent }
         @objc func changed(_ picker: NSPopUpButton) {
-            let index = picker.indexOfSelectedItem - 1
-            parent.categoryID = parent.labels.indices.contains(index) ? parent.labels[index].id : nil
+            let index = picker.indexOfSelectedItem
+            if parent.labels.indices.contains(index) { parent.categoryID = parent.labels[index].id }
         }
     }
 }

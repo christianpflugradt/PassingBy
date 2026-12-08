@@ -104,7 +104,7 @@ public struct WorkspacePersistence {
     }
 
     public func load() throws -> Workspace {
-        if try !fileExists() { return Workspace() }
+        if try !fileExists() { return .initial() }
         let data: Data
         do { data = try Data(contentsOf: url) } catch { throw WorkspacePersistenceError.readFailed(error) }
         do { return try JSONDecoder().decode(Workspace.self, from: data) } catch { throw WorkspacePersistenceError.decodeFailed(error) }
@@ -164,9 +164,9 @@ public final class AppStore {
         return true
     }
 
-    public func importAppointments(_ parsed: AppointmentTSVImport, categoryID: UUID?) throws {
+    public func importAppointments(_ parsed: AppointmentTSVImport, categoryID: UUID) throws {
         guard parsed.canImport else { throw AppointmentImportError.invalidRows }
-        guard categoryID == nil || workspace.labels.contains(where: { $0.id == categoryID }) else {
+        guard workspace.labels.contains(where: { $0.id == categoryID }) else {
             throw AppointmentImportError.unknownCategory
         }
         var candidate = workspace

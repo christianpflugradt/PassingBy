@@ -47,16 +47,16 @@ extension Workspace {
         switch deleted.content {
         case .note(var note):
             guard !notes.contains(where: { $0.id == note.id }) else { return false }
-            if !labels.contains(where: { $0.id == note.labelID }) { note.labelID = nil }
+            note.labelID = resolvedLabelID(note.labelID)
             notes.insert(note, at: min(max(0, deleted.originalIndex), notes.count))
         case .task(var task):
             guard !tasks.contains(where: { $0.id == task.id }) else { return false }
-            if !labels.contains(where: { $0.id == task.labelID }) { task.labelID = nil }
+            task.labelID = resolvedLabelID(task.labelID)
             task.restoredAt = now
             tasks.insert(task, at: min(max(0, deleted.originalIndex), tasks.count))
         case .appointment(var appointment):
             guard !dates.contains(where: { $0.id == appointment.id }) else { return false }
-            if !labels.contains(where: { $0.id == appointment.labelID }) { appointment.labelID = nil }
+            appointment.labelID = resolvedLabelID(appointment.labelID)
             appointment.restoredAt = now
             dates.insert(appointment, at: min(max(0, deleted.originalIndex), dates.count))
         }

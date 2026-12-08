@@ -45,9 +45,9 @@ struct NativeItemEditor: NSViewRepresentable {
         if context.coordinator.labels != labels {
             context.coordinator.labels = labels
             form.categoryPicker.removeAllItems()
-            form.categoryPicker.addItems(withTitles: ["Uncategorized"] + labels.map(\.name))
+            form.categoryPicker.addItems(withTitles: labels.map(\.name))
         }
-        let index = labels.firstIndex(where: { $0.id == categoryID }).map { $0 + 1 } ?? 0
+        let index = labels.firstIndex(where: { $0.id == categoryID }) ?? -1
         if form.categoryPicker.indexOfSelectedItem != index { form.categoryPicker.selectItem(at: index) }
     }
 
@@ -72,8 +72,8 @@ struct NativeItemEditor: NSViewRepresentable {
         }
         @objc func categoryChanged() {
             guard let form else { return }
-            let index = form.categoryPicker.indexOfSelectedItem - 1
-            parent.categoryID = parent.labels.indices.contains(index) ? parent.labels[index].id : nil
+            let index = form.categoryPicker.indexOfSelectedItem
+            if parent.labels.indices.contains(index) { parent.categoryID = parent.labels[index].id }
         }
         @objc func dateChanged() {
             guard let form else { return }
