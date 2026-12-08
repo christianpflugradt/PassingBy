@@ -87,6 +87,7 @@ enum Destination: Hashable {
         }
     }
     @Published var labelID: UUID?
+    @Published var moveTargetID: UUID?
     @Published var editingTaskID: UUID? {
         didSet {
             contextHelp.close(restoringFocus: false)

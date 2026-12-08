@@ -20,7 +20,6 @@ private struct ImportPreview: Identifiable {
 
 struct SettingsView: View {
     private enum ScheduledChoice: Hashable { case unconfigured, label(UUID) }
-    @State private var moveTarget: UUID?
     @ObservedObject var state: WorkspaceState
     private var scale: CGFloat { CGFloat(state.workspace.settings.screenZoom["settings"] ?? 100) / 100 }
     @StateObject private var importFlow = AppointmentImportFlow()
@@ -208,13 +207,13 @@ struct SettingsView: View {
                                     }), choices: LabelColor.allCases.map { ($0, $0.rawValue.capitalized) })
                         }
                         let targets = state.workspace.labels.filter { $0.id != label.id }
-                        let target = targets.first { $0.id == moveTarget } ?? targets.first
+                        let target = targets.first { $0.id == state.moveTargetID } ?? targets.first
                         if !targets.isEmpty {
                             HStack(spacing: 10) {
                                 Text("Move items to")
                                 SettingsPicker(
                                     title: "Move items to", id: "settings-135-move",
-                                    value: Binding(get: { target?.id }, set: { moveTarget = $0 }),
+                                    value: Binding(get: { target?.id }, set: { state.moveTargetID = $0 }),
                                     choices: targets.map { (Optional($0.id), $0.name) })
                             }
                         }
