@@ -46,7 +46,7 @@ From the repository root:
 ```sh
 mise install
 mise run build
-mise run test-ui # Native restoration, Settings and substitution tests. Requires a macOS desktop session.
+.please/checks/ui-tests/test-settings-navigation.sh # Native restoration, Settings and substitution tests. Requires a macOS desktop session; the ui-tests rule runs it before pushing.
 ```
 
 `mise run build` creates `build/Passing By.app`. Open that bundle from Finder to run it. The build is ad hoc signed. Local builds have a separate development app identity and display “Development build” in About.

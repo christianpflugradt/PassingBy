@@ -33,10 +33,6 @@ run = [
   "git ls-files -z --cached --others --exclude-standard '*.sh' | xargs -0 -r shfmt -w",
 ]
 
-[tasks.test-ui]
-description = "Run native Settings keyboard and UI tests (macOS desktop)"
-run = "./.please/checks/ui-tests/test-settings-navigation.sh"
-
 [tasks.package]
 description = "ZIP the verified versioned macOS release app (requires RELEASE_VERSION)"
 run = "./tools/package-release.sh"
