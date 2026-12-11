@@ -6,8 +6,8 @@ is_version() { printf '%s\n' "$1" | grep -Eq "$version_pattern"; }
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
-swift build -c release --product PassingByApp
-bin_path="$(swift build -c release --show-bin-path)"
+swift build --build-system native -c release --product PassingByApp
+bin_path="$(swift build --build-system native -c release --show-bin-path)"
 app="$root/build/Passing By.app"
 mkdir -p "$root/build"
 staging="$(mktemp -d "$root/build/.passing-by.XXXXXX")"
