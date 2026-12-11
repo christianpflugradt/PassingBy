@@ -24,7 +24,7 @@ scopes_file = ".please/commit-scopes.txt"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/security"
-ref = "17ac1df5666acca60b8d66f5e73e35f5d73cb6e8"
+ref = "6667a4ce7dc8490e1b48fd57994e054c458b45ca"
 
 [imports.rule_parameters.dependency-audit-workflow]
 dependencies = "none"
@@ -50,7 +50,7 @@ ref = "13b8e8183eab66182a2fa7ecb84478df48885452"
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/python"
-ref = "a3f306e723bfddc0cb3b9e16cf97142c7f9d7a7e"
+ref = "6ed3176e5552b68fa525cd6e2e5bdfc57ff7ab47"
 
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
