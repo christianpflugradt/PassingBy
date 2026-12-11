@@ -1,5 +1,5 @@
 id = "native-build"
-version = "1.0"
+version = "1.1"
 name = "Native build"
 description = "The native app bundle builds and verifies"
 run_at = ["pre-push", "check", "release"]
@@ -8,3 +8,15 @@ run_at = ["pre-push", "check", "release"]
 command = "./tools/build-release.sh"
 timeout_seconds = 600
 resource = "swift"
+
+[check.trigger]
+changed_files = [
+  "Sources/PassingByCore/**",
+  "Sources/PassingByApp/**",
+  "Package.swift",
+  "Resources/**",
+  "passing-by-icon-master.svg",
+  "tools/build-release.sh",
+  "tools/check-app-bundle.sh",
+  ".please/checks/native-build/**",
+]

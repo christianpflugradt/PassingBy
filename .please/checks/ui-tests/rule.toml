@@ -1,5 +1,5 @@
 id = "ui-tests"
-version = "1.1"
+version = "1.2"
 name = "UI tests"
 description = "Workspace restoration, Settings navigation and smart substitutions work in the native app"
 run_at = ["pre-push"]
@@ -8,3 +8,11 @@ run_at = ["pre-push"]
 command = "sh @rule/test-settings-navigation.sh"
 timeout_seconds = 300
 resource = "swift"
+
+[check.trigger]
+changed_files = [
+  "Sources/PassingByCore/**",
+  "Sources/PassingByApp/**",
+  "Package.swift",
+  ".please/checks/ui-tests/**",
+]

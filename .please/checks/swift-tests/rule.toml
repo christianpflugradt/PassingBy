@@ -1,5 +1,5 @@
 id = "swift-tests"
-version = "1.0"
+version = "1.1"
 name = "Swift tests"
 description = "All Swift unit and compatibility tests pass"
 run_at = ["pre-push", "check"]
@@ -8,3 +8,11 @@ run_at = ["pre-push", "check"]
 command = "swift run PassingByTests"
 timeout_seconds = 300
 resource = "swift"
+
+[check.trigger]
+changed_files = [
+  "Sources/PassingByCore/**",
+  "Sources/PassingByTests/**",
+  "Package.swift",
+  ".please/checks/swift-tests/**",
+]
