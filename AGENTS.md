@@ -5,7 +5,7 @@
 - Start with [Why](why/README.md) and read the relevant requirements, decisions, components and contracts before changing behaviour, boundaries or interfaces. Use [Product.md](Product.md) for interaction details and review scenarios. Why governs when they disagree.
 - Define intentional changes in Why first. Update the affected code, guide, contract and verification evidence together. Preserve artifact IDs and follow the linked Why specification. Cite requirements using `@verifies` only where the test assertions exercise them.
 - Preserve established behaviour for unspecified minor details. For material ambiguities or implementation discrepancies, inspect tests and history and bring a concrete proposal to the owner. Review the affected product scenarios and report remaining gaps.
-- Synchronize with `mise exec -- please sync --yes`. Run `mise exec -- please run --at pre-commit --checks-only` for local Why checks. CI also runs the checks. Review Swift component dependencies against the changed source because the imported rule infers dependencies only for Rust.
+- Review Swift component dependencies against the changed source because the imported rule infers dependencies only for Rust.
 
 ## Engineering
 

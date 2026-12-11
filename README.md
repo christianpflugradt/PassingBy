@@ -54,10 +54,8 @@ mise run build
 ### Please Behave
 
 Use the published governor pinned in [mise.toml](mise.toml). Prepare
-the tools with `mise install` and locked Node release dependencies with
-`mise setup`, then run `mise exec -- please sync --yes`.
-Use `mise exec -- please run --at pre-push` for the complete gate and
-`mise exec -- git commit` / `mise exec -- git push` to give hooks the same tool PATH.
+the tools with `mise install`, then run `mise exec -- please sync --yes`.
+Use `mise exec -- git commit` / `mise exec -- git push` to give hooks the same tool PATH.
 Plain commands need mise shell activation; installation alone does not activate tools. See [.please/README.md](.please/README.md)
 for setup, execution points and the release contract.
 
@@ -78,7 +76,6 @@ Examples: `build: assemble local app`, `fix(ui): correct sidebar alignment`,
 
 `mise run format` applies the four-space, 140-column Swift style, together with `ruff` and `shfmt` for Python and
 shell scripts; the hooks only check it. Use the same Swift toolchain locally and in CI for consistent formatter results.
-`mise run build` assembles and verifies the signed development app bundle.
 The standalone verifier is `./tools/check-app-bundle.sh [path-to-app]`;
 release bundles require the matching `RELEASE_VERSION`.
 

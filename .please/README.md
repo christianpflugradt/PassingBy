@@ -16,8 +16,7 @@ Use the published Please Behave version in `mise.toml`, then synchronize:
 mise exec -- please sync --yes
 ```
 
-Use `mise exec -- please run --at pre-commit` or `mise exec -- please run --at pre-push`
-for manual checks, and `mise exec -- git commit` / `mise exec -- git push` so hooks
+Use `mise exec -- git commit` / `mise exec -- git push` so hooks
 inherit the same tools without shell activation. Plain commands require mise
 shell activation or equivalent PATH setup; `mise install` alone does not activate
 tools. Apple SDKs, Swift, signing tools, the native UI test desktop session and
@@ -45,8 +44,7 @@ and requires manual integration. Other configured hook paths are retained.
 
 The imported Why rule set validates artifact structure, documentation links, test citations and
 component ownership at pre-commit, pre-push and CI's check point. The matching mise include
-supplies yq and Pandoc. Run `mise exec -- please run --at pre-commit --checks-only` for local
-feedback after synchronizing. Review Swift dependencies separately when a component changes.
+supplies yq and Pandoc.
 
 `swift run PassingByTests` runs all unit and compatibility tests in one Rule.
 The native build compiles, assembles and verifies the ad hoc signed app bundle.
@@ -79,10 +77,7 @@ attempts, 1/3-second waits, 20 seconds per request and a 70-second provider dead
 No local commit-message, commit-range or PR-title checks are present. The previous
 disabled Hannes reviews are retired; no product or accessibility review is enabled.
 
-Agents receive validation through Git commit/push and inspect saved results with
-`please status --details`. Pre-commit checks formatting and the AGENTS.md size; pre-push runs the complete
-local gate. Do not bypass hooks or manually repeat the full gate before pushing.
-Targeted diagnostics and explicit source formatting are permitted. Tests use
+Tests use
 synthetic data and mocked services, without live model calls. The normal commit
 hook may call its advisory provider. Dependency preparation is separate from checks.
 Builds reuse ignored `.build/` and `build/` outputs and never install the app.
@@ -117,8 +112,7 @@ Publish request repository write permission. CI and Candidate use macos-15;
 Readiness uses Ubuntu. The app remains one native macOS artifact.
 CI uses `check`; Candidate uses `release` to build and verify the versioned app.
 Both execute one published Action step with summaries enabled.
-Mise installs tools from `mise.toml`; `prepare` fetches locked
-npm dependencies only. Release jobs install only their required tool subsets.
+Mise installs tools from `mise.toml`. Release jobs install only their required tool subsets.
 Python is exactly pinned; Swift and Apple SDKs remain host prerequisites.
 
 Plan runs Semantic Release without preparation, tagging or publication and binds
