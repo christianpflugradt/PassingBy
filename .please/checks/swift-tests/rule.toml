@@ -1,5 +1,5 @@
 id = "swift-tests"
-version = "1.2"
+version = "1.3"
 name = "Swift tests"
 description = "All Swift unit and compatibility tests pass"
 run_at = ["pre-push", "check"]
