@@ -15,5 +15,5 @@ Use the [Why specification](https://github.com/why-first/why/blob/main/spec/READ
 
 ## Verification
 
-- [Workspace restoration tests](../.please/checks/ui-tests/test-workspace-restoration.swift) exercise [REQ-0027](requirements/REQ-0027.yaml) through the native workspace, including independent Note Undo/Redo, item editor and list state, safe fallbacks and concealment while locked. The Settings tests also exercise focus, scroll and native editing history.
+- [Workspace restoration tests](../.please/rules/checks/ui-tests/test-workspace-restoration.swift) exercise [REQ-0027](requirements/REQ-0027.yaml) through the native workspace, including independent Note Undo/Redo, item editor and list state, safe fallbacks and concealment while locked. The Settings tests also exercise focus, scroll and native editing history.
 - [REQ-0001](requirements/REQ-0001.yaml) and [REQ-0002](requirements/REQ-0002.yaml) use the Offline and scope checks in the product guide for whole-app verification.

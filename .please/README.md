@@ -2,7 +2,7 @@
 
 The separately installed published CLI in `mise.toml` governs this project.
 Candidate binaries never govern their own validation. Local Rules contain only
-Passing By tooling (rule scripts in `.please/checks/`, release glue in `.github/scripts/`, build tools in `tools/`); the baseline Rule Sets and independent provider import use immutable pins.
+Passing By tooling (rule scripts in `.please/rules/checks/`, release glue in `.github/scripts/`, build tools in `tools/`); the baseline Rule Sets and independent provider import use immutable pins.
 
 ## Setup
 

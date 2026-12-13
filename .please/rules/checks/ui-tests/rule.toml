@@ -1,3 +1,6 @@
+kind = "please-behave/rule"
+format = 2
+
 id = "ui-tests"
 version = "1.4"
 name = "UI tests"
@@ -14,5 +17,5 @@ changed_files = [
   "Sources/PassingByCore/**",
   "Sources/PassingByApp/**",
   "Package.swift",
-  ".please/checks/ui-tests/**",
+  ".please/rules/checks/ui-tests/**",
 ]

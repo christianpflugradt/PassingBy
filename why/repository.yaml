@@ -13,8 +13,8 @@ code:
   - Sources/PassingByCore/**
 tests:
   - Sources/PassingByTests/**/*.swift
-  - .please/checks/ui-tests/test-*.swift
-  - .please/checks/ui-tests/test-*.sh
+  - .please/rules/checks/ui-tests/test-*.swift
+  - .please/rules/checks/ui-tests/test-*.sh
   - .github/scripts/test_*.py
 docs:
   - README.md

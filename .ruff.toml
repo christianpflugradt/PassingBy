@@ -24,4 +24,4 @@ ignore = [
 # CLI boundaries keep crashes distinct from normal nonzero results.
 ".github/scripts/write_*_metrics.py" = ["BLE001"]
 # The runner reports discovery or execution crashes before exiting with an ERROR.
-".please/checks/python-tests/run.py" = ["BLE001"]
+".please/rules/checks/python-tests/run.py" = ["BLE001"]

@@ -1,3 +1,6 @@
+kind = "please-behave/rule"
+format = 2
+
 id = "format-swift"
 version = "1.2"
 name = "Swift formatting"
@@ -14,5 +17,5 @@ changed_files = [
   "Package.swift",
   ".swift-format",
   ".please/**/*.swift",
-  ".please/checks/format-swift/**",
+  ".please/rules/checks/format-swift/**",
 ]
