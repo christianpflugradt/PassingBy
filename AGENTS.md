@@ -2,14 +2,13 @@
 
 ## Product specification and verification
 
-- Start with [Why](why/README.md) and read the relevant requirements, decisions, components and contracts before changing behaviour, boundaries or interfaces. Use [Product.md](Product.md) for interaction details and review scenarios. Why governs when they disagree.
-- Define intentional changes in Why first. Update the affected code, guide, contract and verification evidence together. Preserve artifact IDs and follow the linked Why specification. Cite requirements using `@verifies` only where the test assertions exercise them.
-- Preserve established behaviour for unspecified minor details. For material ambiguities or implementation discrepancies, inspect tests and history and bring a concrete proposal to the owner. Review the affected product scenarios and report remaining gaps.
+- Use [Product.md](Product.md) for interaction details and review scenarios. Why governs when they disagree.
+- Preserve established behaviour for unspecified minor details. Review the affected product scenarios and report remaining gaps.
 - Review Swift component dependencies against the changed source because the imported rule infers dependencies only for Rust.
 
 ## Engineering
 
-- Use native macOS conventions and platform capabilities where practical. A small amount of duplication beats premature abstraction.
+- Use native macOS conventions and platform capabilities where practical.
 - Prioritise tests for domain rules, state transitions, persistence, filtering, retention and data invariants. Use UI tests only for important user-visible behaviour that lower-level tests cannot cover.
 - Do not create planning documents, ADRs, progress logs or other process artifacts unless the task requires them. Keep README focused on building, running and testing.
 
