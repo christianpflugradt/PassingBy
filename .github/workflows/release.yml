@@ -24,7 +24,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
-    uses: christianpflugradt/repository-catalog/.github/workflows/release-plan.yml@129755f3d37f3718d5996c789096e1a7b8575166 # updates/workflows/release
+    uses: christianpflugradt/repository-catalog/.github/workflows/release-plan.yml@7cb3ac66143c4c3eed68bcad7e8b29d86297b6f6 # updates/workflows/release
     with:
       force: ${{ inputs.force }}
 
@@ -35,7 +35,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: christianpflugradt/repository-catalog/.github/workflows/release-readiness.yml@129755f3d37f3718d5996c789096e1a7b8575166 # updates/workflows/release
+    uses: christianpflugradt/repository-catalog/.github/workflows/release-readiness.yml@7cb3ac66143c4c3eed68bcad7e8b29d86297b6f6 # updates/workflows/release
     with:
       source-sha: ${{ needs.plan.outputs.source_sha }}
       required-jobs: check / Check
@@ -63,13 +63,13 @@ jobs:
           experimental: true
           version: 2026.12.9
       - name: Verify the candidate at the release point
-        uses: christianpflugradt/repository-catalog/actions/release/governance@272bc16ad146149b27a0607cebb5b996aaf4815a # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/governance@3af641a7f1e9381339bd64b97b78356f6273513a # updates/actions/release
         with:
           gateway-url: ${{ secrets.GATEWAY_URL }}
       - name: Package verified native candidate
         run: mise run package
       - name: Record release candidate evidence
-        uses: christianpflugradt/repository-catalog/actions/release/evidence@272bc16ad146149b27a0607cebb5b996aaf4815a # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/evidence@3af641a7f1e9381339bd64b97b78356f6273513a # updates/actions/release
         with:
           operation: record
           version: ${{ needs.plan.outputs.version }}
@@ -100,7 +100,7 @@ jobs:
           experimental: true
           version: 2026.12.9
       - name: Verify complete release candidate evidence
-        uses: christianpflugradt/repository-catalog/actions/release/evidence@272bc16ad146149b27a0607cebb5b996aaf4815a # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/evidence@3af641a7f1e9381339bd64b97b78356f6273513a # updates/actions/release
         with:
           operation: verify
           version: ${{ needs.plan.outputs.version }}
@@ -108,7 +108,7 @@ jobs:
         working-directory: dist
         run: shasum -a 256 -- Passing-By-*.zip > SHA256SUMS
       - name: Publish versioned app and release notes
-        uses: christianpflugradt/repository-catalog/actions/release/publish-release@272bc16ad146149b27a0607cebb5b996aaf4815a # updates/actions/release
+        uses: christianpflugradt/repository-catalog/actions/release/publish-release@3af641a7f1e9381339bd64b97b78356f6273513a # updates/actions/release
         with:
           version: ${{ needs.plan.outputs.version }}
           source-sha: ${{ needs.plan.outputs.source_sha }}
