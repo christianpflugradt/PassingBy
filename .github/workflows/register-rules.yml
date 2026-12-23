@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: christianpflugradt/repository-catalog/.github/workflows/rule-registration.yml@3af641a7f1e9381339bd64b97b78356f6273513a
+    uses: christianpflugradt/repository-catalog/.github/workflows/rule-registration.yml@8498f49df052eae2e34c9fecdb155ba89b70c987
     with:
       runner: macos-26
     secrets:
