@@ -17,7 +17,7 @@ includes = [
 "github:please-behave/cli" = "4.6.1"
 node = "26.15.0"
 python = "3.15.3"
-uv = "0.13.16"
+uv = "0.13.17"
 "aqua:boyter/scc" = "4.1.0"
 gh = "2.107.0"
 
