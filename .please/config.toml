@@ -16,7 +16,7 @@ custom = ["release"]
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/repository-conventions"
-ref = "f526ec0c81948f7c4b7e0257bbd72b98b11eadc8"
+ref = "52858aa1c646be0e7d857433acc0bf7bc1dcdcf4"
 
 [imports.rule_parameters.agents-size]
 max_tokens = "1500"
@@ -48,12 +48,12 @@ ref = "f526ec0c81948f7c4b7e0257bbd72b98b11eadc8"
 [[imports]]
 git = "https://github.com/why-first/why-rules.git"
 path = "rulesets/why"
-ref = "1e90a732737d4dc781223416f0f222bd3468cf9c"
+ref = "77c71338ad9044e15f82bdf3e41eceb5179d8641"
 
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
 path = "rulesets/python"
-ref = "f526ec0c81948f7c4b7e0257bbd72b98b11eadc8"
+ref = "a9929df34ea1f81a95adf58da3d499e9f6041ed6"
 
 [[imports]]
 git = "https://github.com/christianpflugradt/repository-catalog.git"
